@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>おばけずかんメーカー</title>
+<meta name="claude:search" content="ドット絵のオリジナルおばけを作って、図鑑に登録できる子ども向けのあそびアプリです。からだ・目・口・色・もよう・アクセサリーをえらぶか「おまかせ」で作ると、こわさや能力、考察したくなる「ひみつ」つきのプロフィールカードが自動でできます。図鑑には30体まで保存でき、2体をえらんでサイコロの運も入る3回戦の「くらべっこバトル」で遊べます。夜をイメージした落ち着いた色の、ドット絵風デザインです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#13161d;--panel:#1c212c;--ink:#eef0f4;--sub:#98a1b3;--line:#2f3646;--btn:#232937;
+  --accent:#7fd6c2;--on-accent:#0f1a17;--accent2:#f2b84b;--stage:#1a2030;--grid:rgba(255,255,255,.045);
+  --sel:#1f3a36;--danger:#ff7a70;--star:#f2c14e;--cell:#2b3242;--shadow:rgba(0,0,0,.4);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f1ece1;--panel:#fffaf0;--ink:#25262c;--sub:#6c6a63;--line:#d9cfbb;--btn:#f7f1e4;
+  --accent:#1d8a74;--on-accent:#ffffff;--accent2:#b97a0c;--stage:#e9e2d2;--grid:rgba(0,0,0,.05);
+  --sel:#dff1ea;--danger:#c8423b;--star:#d08f0a;--cell:#e3dccb;--shadow:rgba(60,40,0,.15);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;background:var(--bg);color:var(--ink);overflow-x:hidden}
+body{font-family:'DotGothic16',system-ui,sans-serif;font-size:16px;line-height:1.6;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;min-width:44px;border:2px solid var(--line);background:var(--btn);border-radius:6px;padding:6px 12px}
+button:hover:not(:disabled){border-color:var(--sub)}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-bottom:2px solid var(--line)}
+.logo{flex:1 1 auto;margin:0;font-size:15px;font-weight:normal;color:var(--sub);letter-spacing:.06em;white-space:nowrap}
+.tabs{display:flex;gap:4px;order:3;width:100%}
+.tabs button{flex:1;border-bottom-width:4px;padding:4px 8px}
+.tabs button[aria-selected="true"]{background:var(--panel);border-color:var(--accent)}
+.badge{display:inline-block;margin-left:4px;font-size:12px;color:var(--sub)}
+#mute svg{width:22px;height:22px;display:block}
+@media (min-width:700px){.tabs{order:0;width:auto}.tabs button{min-width:96px}}
+main{max-width:1000px;margin:0 auto;padding:12px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.make-grid{display:grid;gap:12px;grid-template-areas:"stage" "parts" "prof";grid-template-columns:minmax(0,1fr)}
+.a-stage{grid-area:stage;min-width:0}.a-parts{grid-area:parts;min-width:0}.a-prof{grid-area:prof;min-width:0}
+@media (min-width:820px){.make-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"stage parts" "prof parts";align-items:start}}
+.stage{height:250px;display:grid;place-items:center;border-radius:8px;border:2px solid var(--line);
+  background-color:var(--stage);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
+svg.big{height:220px;width:auto;max-width:100%}
+.row{display:flex;gap:8px;margin-top:8px}
+.row>*{min-width:0}
+#name{flex:1;min-height:44px;border:2px solid var(--line);border-radius:6px;background:var(--btn);padding:6px 10px;font-size:18px;width:100%}
+.row .grow{flex:1}
+.cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.cats button{padding:4px 0;font-size:13px;min-width:0}
+.cats button[aria-pressed="true"]{background:var(--sel);border-color:var(--accent)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.opt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;font-size:13px}
+.opt svg{width:60px;height:66px}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--sel)}
+.ph{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;border-bottom:2px dashed var(--line);padding-bottom:8px;margin-bottom:8px}
+.no{font-size:12px;color:var(--sub)}
+.pname{font-size:22px;line-height:1.3;word-break:break-all}
+.fear{text-align:right;white-space:nowrap}
+.fear .lbl{display:block;font-size:12px;color:var(--sub)}
+.stars{color:var(--star);font-size:18px;letter-spacing:1px}.stars .off{color:var(--cell)}
+.bar{display:grid;grid-template-columns:5em 1fr 2em;align-items:center;gap:6px;font-size:14px}
+.cells{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+.cells i{height:12px;background:var(--cell);border-radius:1px}
+.cells i.on.s0{background:#ef7d6a}.cells i.on.s1{background:#6fbfe8}.cells i.on.s2{background:#a9d86a}
+.bar b{font-weight:normal;text-align:right}
+.items{display:grid;grid-template-columns:7em 1fr;gap:4px 8px;margin:10px 0;font-size:14px}
+.items dt{color:var(--sub)}.items dd{margin:0}
+.secret{border:2px dashed var(--accent2);border-radius:6px;padding:8px 10px;font-size:14px}
+.secret .sl{color:var(--accent2);font-size:12px}
+.secret p{margin:2px 0 0}
+.book-head{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 10px}
+.book-head h2,.bt h2{margin:0;font-size:18px;font-weight:normal}
+.book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.bk{display:flex;flex-direction:column;align-items:center;padding:8px;background:var(--panel);text-align:center}
+.bk svg{width:84px;height:92px}
+.bk-no{align-self:flex-start;font-size:12px;color:var(--sub)}
+.bk-name{font-size:15px;word-break:break-all}
+.bk-star{color:var(--star);font-size:13px}
+.empty{padding:28px 12px;text-align:center;color:var(--sub);border:2px dashed var(--line);border-radius:8px}
+.pick{margin-bottom:10px}
+.pick h3{margin:0 0 4px;font-size:14px;font-weight:normal;color:var(--sub)}
+.pick-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;max-width:100%}
+.pk{flex:0 0 84px;display:flex;flex-direction:column;align-items:center;padding:4px;font-size:12px}
+.pk svg{width:52px;height:58px}
+.pk span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk[aria-pressed="true"]{border-color:var(--accent);background:var(--sel)}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;padding:10px;border-radius:8px;border:2px solid var(--line);
+  background-color:var(--stage);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
+.fighter{text-align:center;min-width:0}
+.fighter svg{width:100%;max-width:140px;height:auto}
+#fB svg{transform:scaleX(-1)}
+.fname{font-size:14px;word-break:break-all}
+.score{display:flex;gap:4px;justify-content:center;margin-top:2px}
+.score i{width:12px;height:12px;border:2px solid var(--sub);border-radius:2px}
+.score i.on{background:var(--star);border-color:var(--star)}
+.mid{text-align:center;min-width:72px}
+#round{font-size:14px;min-height:3em;display:flex;align-items:center;justify-content:center;max-width:120px}
+.dice-row{display:flex;gap:6px;justify-content:center}
+.dice{width:44px;height:44px;display:grid;place-items:center;border:3px solid var(--ink);border-radius:6px;background:var(--panel);font-size:24px}
+.winner .fname{color:var(--star)}
+.blog{height:150px;overflow-y:auto;margin:10px 0;font-size:14px}
+.blog p{margin:0 0 4px}.blog .hit{color:var(--accent)}.blog .tie{color:var(--sub)}.blog .fin{color:var(--star);font-size:16px}
+.fightbtn{width:100%;font-size:18px}
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+#confirm{z-index:30}
+.sheet{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 8px 30px var(--shadow)}
+.detail-stage{height:180px;display:grid;place-items:center}
+.detail-stage svg{height:170px;width:auto}
+.mrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mrow button{flex:1 1 40%}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;max-width:calc(100% - 24px);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+.anim .bob{animation:bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2.5deg)}50%{transform:translateY(-1px) rotate(2.5deg)}}
+.shake{animation:shake .3s 2}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.pop{animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.04)}}
+.dice.win{border-color:var(--star);color:var(--star)}
+.fighter.winner{animation:jump .45s 3}
+@keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.anim .bob,.shake,.pop,.fighter.winner{animation:none !important}#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 class="logo">おばけずかんメーカー</h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="make">つくる</button>
+    <button role="tab" data-tab="book">ずかん<span class="badge" id="badge"></span></button>
+    <button role="tab" data-tab="battle">バトル</button>
+  </nav>
+  <button id="mute" aria-label="おとを けす" aria-pressed="false"></button>
+</header>
+<main>
+  <section id="v-make">
+    <div class="make-grid">
+      <div class="a-stage">
+        <div class="stage" id="stage"></div>
+        <div class="row">
+          <input id="name" maxlength="10" placeholder="なまえを いれてね" aria-label="おばけの なまえ" autocomplete="off">
+          <button id="btnName">なまえを つくる</button>
+        </div>
+        <div class="row">
+          <button id="btnRandom" class="grow">おまかせ</button>
+          <button id="btnSave" class="grow primary">ずかんに とうろく</button>
+        </div>
+      </div>
+      <div class="a-parts card">
+        <div class="cats" id="cats" role="group" aria-label="パーツの しゅるい"></div>
+        <div class="opts" id="opts"></div>
+      </div>
+      <div class="a-prof">
+        <div class="card" id="profile"></div>
+        <div class="row"><button id="btnReroll" class="grow">プロフィールを ふりなおす</button></div>
+      </div>
+    </div>
+  </section>
+  <section id="v-book" hidden>
+    <div class="book-head"><h2>おばけずかん</h2><span id="count" class="no"></span></div>
+    <div class="book-grid" id="bookGrid"></div>
+  </section>
+  <section id="v-battle" class="bt" hidden>
+    <div class="book-head"><h2>くらべっこバトル</h2><span class="no">3かいせん しょうぶ</span></div>
+    <div id="battleEmpty" class="empty" hidden>ずかんに おばけが 2たい いじょう いると あそべるよ。</div>
+    <div id="battleBody">
+      <div class="pick"><h3>1P の おばけ</h3><div class="pick-row" id="pickA"></div></div>
+      <div class="pick"><h3>2P の おばけ</h3><div class="pick-row" id="pickB"></div></div>
+      <div class="arena">
+        <div class="fighter" id="fA"></div>
+        <div class="mid"><div id="round">えらんでね</div><div class="dice-row"><div class="dice" id="dA">-</div><div class="dice" id="dB">-</div></div></div>
+        <div class="fighter" id="fB"></div>
+      </div>
+      <div class="blog card" id="blog" aria-live="polite"></div>
+      <button id="btnFight" class="primary fightbtn">バトル スタート</button>
+    </div>
+  </section>
+</main>
+<div id="modal" class="overlay" hidden><div class="sheet card" role="dialog" aria-modal="true" aria-label="おばけの くわしい ページ" id="modalBody"></div></div>
+<div id="confirm" class="overlay" hidden><div class="sheet card" role="alertdialog" aria-modal="true">
+  <p id="cMsg"></p>
+  <div class="mrow"><button id="cNo">やめる</button><button id="cYes" class="danger">けす</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const LS = 'obakezukan_v1';
+const MAX = 30;
+const OUT = '#14151b';
+
+const circ = (x, y, a, b, r) => (x - a) ** 2 + (y - b) ** 2 <= r * r;
+const SHAPES = [
+  {n:'しずく', ey:6, v:[1,1,2], fr:1, f:(x,y)=>{ if(x<1||x>14) return false; if(y<8) return (x-7.5)**2+(y-7.5)**2<=46; if(y<14) return true; return y===14||(y===15&&Math.floor((x-1)/3)%2===0); }},
+  {n:'まんまる', ey:7, v:[2,1,1], fr:0, f:(x,y)=>(x-7.5)**2+(y-8.5)**2<=50},
+  {n:'しかく', ey:7, v:[3,0,1], fr:1, f:(x,y)=>x>=1&&x<=14&&y>=3&&y<=15&&!((x===1||x===14)&&(y===3||y===15))},
+  {n:'ひょろなが', ey:6, v:[0,3,1], fr:1, f:(x,y)=>((x-7.5)/5)**2+((y-8)/7.8)**2<=1},
+  {n:'くもがた', ey:7, v:[1,2,1], fr:0, f:(x,y)=>circ(x,y,4.5,9,4)||circ(x,y,10.5,9,4)||circ(x,y,7.5,6,4.6)||(y>=9&&y<=13&&x>=1&&x<=14)},
+  {n:'さんかく', ey:9, v:[2,1,0], fr:1, f:(x,y)=>y>=2&&y<=15&&Math.abs(x-7.5)<=(y-2)*0.6+1.2&&!(y===15&&Math.abs(x-7.5)>6)},
+  {n:'ぷるぷる', ey:8, v:[1,1,2], fr:0, f:(x,y)=>{ if(y<11) return (x-7.5)**2+(y-11)**2<=56; if(x<1||x>14) return false; return y<=14||(y===15&&x%4!==0); }}
+];
+const EYES = [
+  {n:'てん', fr:0, v:[0,1,0], p:[[0,0,'k'],[1,0,'k'],[0,1,'k'],[1,1,'k']]},
+  {n:'まる', fr:0, v:[0,1,1], p:[[0,-1,'w'],[1,-1,'k'],[0,0,'k'],[1,0,'k'],[0,1,'k'],[1,1,'k']]},
+  {n:'ジトめ', fr:1, v:[1,0,1], p:[[-1,0,'k'],[0,0,'k'],[1,0,'k'],[2,0,'k'],[0,1,'k'],[1,1,'k']]},
+  {n:'ひとつめ', fr:2, v:[0,0,3], one:true, p:[[1,-1,'k'],[2,-1,'k'],[0,0,'k'],[1,0,'w'],[2,0,'w'],[3,0,'k'],[0,1,'k'],[1,1,'w'],[2,1,'k'],[3,1,'k'],[1,2,'k'],[2,2,'k']]},
+  {n:'バツ', fr:1, v:[1,1,0], p:[[-1,-1,'k'],[2,-1,'k'],[0,0,'k'],[1,0,'k'],[0,1,'k'],[1,1,'k'],[-1,2,'k'],[2,2,'k']]},
+  {n:'つりめ', fr:2, v:[2,1,0], mirror:true, p:[[-1,-1,'k'],[0,-1,'k'],[0,0,'k'],[1,0,'k'],[2,0,'k'],[0,1,'k'],[1,1,'r'],[2,1,'k']]},
+  {n:'うつろ', fr:2, v:[0,0,2], mirror:true, p:[[0,-1,'k'],[1,-1,'k'],[-1,0,'k'],[0,0,'k'],[1,0,'k'],[2,0,'k'],[-1,1,'k'],[0,1,'r'],[1,1,'k'],[2,1,'k'],[0,2,'k'],[1,2,'k']]},
+  {n:'きらきら', fr:0, v:[0,2,1], mirror:true, p:[[0,-1,'k'],[1,-1,'k'],[-1,0,'k'],[0,0,'w'],[1,0,'k'],[2,0,'k'],[-1,1,'k'],[0,1,'k'],[1,1,'w'],[2,1,'k'],[0,2,'k'],[1,2,'k']]}
+];
+const gizaP = []; for (let d = -2; d <= 3; d++) gizaP.push([d,0,'k'],[d,1,(d+2)%2===0?'w':'k'],[d,2,'k']);
+const nuiP = []; for (let d = -2; d <= 3; d++) nuiP.push([d,0,'k']); [-1,1,3].forEach(d => nuiP.push([d,-1,'k'],[d,1,'k']));
+const MOUTHS = [
+  {n:'にっこり', fr:0, v:[0,1,1], p:[[-2,0,'k'],[3,0,'k'],[-1,1,'k'],[0,1,'k'],[1,1,'k'],[2,1,'k']]},
+  {n:'ギザギザ', fr:2, v:[3,0,0], p:gizaP},
+  {n:'おー', fr:1, v:[0,0,2], p:[[0,0,'k'],[1,0,'k'],[-1,1,'k'],[0,1,'r'],[1,1,'r'],[2,1,'k'],[0,2,'k'],[1,2,'k']]},
+  {n:'べー', fr:0, v:[0,2,1], p:[[-1,0,'k'],[0,0,'k'],[1,0,'k'],[2,0,'k'],[0,1,'p'],[1,1,'p'],[0,2,'p'],[1,2,'p']]},
+  {n:'へのじ', fr:1, v:[2,0,0], p:[[-2,1,'k'],[-1,0,'k'],[0,0,'k'],[1,0,'k'],[2,0,'k'],[3,1,'k']]},
+  {n:'ニヤリ', fr:2, v:[1,1,1], p:[[-2,0,'k'],[-1,1,'k'],[0,1,'k'],[1,1,'k'],[2,1,'k'],[3,0,'k'],[4,-1,'k'],[0,2,'f'],[2,2,'f']]},
+  {n:'ちいさい', fr:0, v:[0,2,0], p:[[0,0,'k'],[1,0,'k']]},
+  {n:'ぬいめ', fr:2, v:[1,0,2], p:nuiP}
+];
+const COLORS = [
+  {n:'しろ', b:'#f3f0e8', s:'#cbc4b4', fr:1, v:[0,0,1]},
+  {n:'みずいろ', b:'#a6dcef', s:'#6aaed0', fr:0, v:[0,1,1]},
+  {n:'みどり', b:'#a5dd9b', s:'#68ae60', fr:0, v:[1,1,0]},
+  {n:'きいろ', b:'#f6da6a', s:'#cfa93a', fr:0, v:[0,2,0]},
+  {n:'ピンク', b:'#f5b0c6', s:'#d47898', fr:0, v:[0,1,1]},
+  {n:'オレンジ', b:'#f4a868', s:'#cc7636', fr:1, v:[2,0,0]},
+  {n:'はいいろ', b:'#a9aebb', s:'#7b8191', fr:1, v:[1,0,1]},
+  {n:'よるいろ', b:'#3c4459', s:'#272d3d', fr:2, v:[1,0,2], dark:true}
+];
+const STARPTS = [[3,4],[12,3],[2,12],[13,13],[10,15],[5,14]];
+const PATS = [
+  {n:'なし', fr:0, v:[0,0,0], f:()=>null},
+  {n:'しましま', fr:0, v:[1,1,0], f:(x,y,S,C)=>(y%3===0&&(y<S.ey-1||y>S.ey+6))?C.s:null},
+  {n:'みずたま', fr:0, v:[0,1,1], f:(x,y,S,C)=>((x*3+y*5)%7===0&&y%2===0&&(y<S.ey-1||y>S.ey+6))?C.s:null},
+  {n:'ほっぺ', fr:0, v:[0,1,0], f:(x,y,S)=>(y===S.ey+3&&(x===2||x===3||x===12||x===13))?'#f28aa0':null},
+  {n:'つぎはぎ', fr:1, v:[1,0,1], f:(x,y,S,C)=>{ const t=S.ey+6; if(x<10||x>13||y<t||y>t+3) return null; return ((x===10||x===13||y===t||y===t+3)&&(x+y)%2===0)?OUT:C.s; }},
+  {n:'ほね', fr:2, v:[1,0,1], f:(x,y,S,C)=>{ if(y<S.ey+7) return null; const c=C.n==='しろ'?'#a49c8b':'#fffbe8'; if(x>=7&&x<=8) return c; return (y%2===1&&x>=5&&x<=10)?c:null; }},
+  {n:'ほし', fr:0, v:[0,0,2], f:(x,y)=>STARPTS.some(p=>p[0]===x&&p[1]===y)?'#fff3a6':null}
+];
+const ACCS = [
+  {n:'なし', fr:0, v:[0,0,0], d:null},
+  {n:'ぼうし', fr:1, v:[0,0,2], d:(put,top)=>{ const t=top(9),k='#2a2e3b',g='#e9b949'; for(let x=5;x<=14;x++) put(x,t+1,k); for(let x=7;x<=12;x++) put(x,t,k); for(let x=8;x<=11;x++){ put(x,t-1,g); put(x,t-2,k); } for(let x=9;x<=11;x++) put(x,t-3,k); put(10,t-4,k); put(11,t-4,k); put(12,t-5,k); }},
+  {n:'つの', fr:2, v:[2,0,0], d:(put,top)=>{ const h='#efe3c2',s='#c8b78c'; const a=Math.max(top(6),top(7)), b=Math.max(top(12),top(13)); for(let i=0;i<3;i++){ put(6,a-i,h); put(7,a-i,s); put(12,b-i,h); put(13,b-i,s); } put(6,a-3,h); put(13,b-3,s); }},
+  {n:'しっぽ', fr:1, v:[0,2,0], d:(put)=>{ const c='#d84a4a'; [[17,17],[18,17],[18,16],[19,15],[19,14],[17,13],[18,13],[19,13],[18,12]].forEach(p=>put(p[0],p[1],c)); }},
+  {n:'わっか', fr:0, v:[0,0,3], nol:true, d:(put,top)=>{ const t=top(9)-4,c='#ffd84a'; for(let x=8;x<=11;x++){ put(x,t,c); put(x,t+2,c); } put(7,t+1,c); put(12,t+1,c); }},
+  {n:'リボン', fr:0, v:[0,1,1], d:(put,top)=>{ const c='#e8557a',k='#b8325a',t=top(13); [[-2,-1],[-2,0],[-2,1],[-1,0],[-1,-1],[1,0],[1,-1],[2,-1],[2,0],[2,1]].forEach(p=>put(13+p[0],t+p[1],c)); put(13,t,k); }},
+  {n:'おうかん', fr:0, v:[1,0,1], d:(put,top)=>{ const t=top(9),c='#f2c14e'; for(let x=6;x<=13;x++) put(x,t+1,c); [6,7,9,10,12,13].forEach(x=>put(x,t,c)); [6,9,10,13].forEach(x=>put(x,t-1,c)); put(9,t+1,'#e0413a'); put(10,t+1,'#e0413a'); }},
+  {n:'アンテナ', fr:1, v:[0,1,2], d:(put,top)=>{ const t=Math.min(top(9),top(10)),k='#2a2e3b',y='#ffe36e'; for(let i=1;i<=3;i++){ put(9,t-i,k); put(10,t-i,k); } for(let x=8;x<=11;x++){ put(x,t-4,y); put(x,t-5,y); } }}
+];
+const CATS = [
+  {k:'shape', n:'からだ', list:SHAPES}, {k:'eye', n:'め', list:EYES}, {k:'mouth', n:'くち', list:MOUTHS},
+  {k:'color', n:'いろ', list:COLORS}, {k:'pat', n:'もよう', list:PATS}, {k:'acc', n:'アクセ', list:ACCS}
+];
+const STATN = ['ちから', 'すばやさ', 'ふしぎ'];
+const PLACES = ['だれも いない ろうか','よるの としょしつ','ふるい トンネル','おしいれの おく','すべりだいの した','かがみの まえ','エレベーターの なか','あめの日の バスてい','やねうらべや','うらやまの ほこら','つかわれていない プール','がっこうの かいだん'];
+const LIKES = ['つめたい プリン','かたほうだけの くつした','でんちの きれた リモコン','よなかの しずけさ','ふわふわの ほこり','ないしょばなし','ろうそくの におい','あめの おと','とれた ボタン','さびた カギ','こわい はなし'];
+const HATES = ['めざましどけい','あさひ','しおの ふくろ','おおごえで わらう人','そうじき','かがみに うつった じぶん','ねこの くしゃみ','ピーマン','でんきの スイッチ','ラジオたいそう'];
+const SKILLS = ['かべを すりぬける','くつを かたほうだけ かくす','人の こえを まねする','でんぱを わるくする','かげを いれかえる','とけいを 5ふん おくらせる','まどを くもらせて 字を かく','あくびを うつす','ドアを かってに しめる','まいごの ものを みつける'];
+const TIMES = ['よなかの 3じ','あめの日の ゆうがた','しんげつの よる','でんきが きえた しゅんかん','13かいめの チャイムの あと','だれも 見ていない とき','4ねんに 1ど、2がつ29にち'];
+const ACTS = ['かがみの 中にだけ うつる','かげだけが 2つに ふえる','名前を よぶと へんじを する','あしおとだけが きこえる','へやの かずが ひとつ ふえる','しゃしんの すみに こっそり うつる','ドアを 3かい ノックする'];
+const PASTS = ['がっこうの ピアノ','だれかの わすれものの かさ','ふつうの ネコ','としょしつの 本','ふるい ゲームき','ゆきだるま','にんぎょうげきの にんぎょう','ただの まくら'];
+const CLUES = [
+  n=>`よく見ると、からだの もようが ${n}この 点で できている。これは なにかの あんごう かもしれない。`,
+  (n,pl)=>`なぜか ${pl}の とけいは いつも ${n}じで とまっている。`,
+  n=>`ずかんの ${n}ばんめの ページだけ、ときどき まっしろに なるらしい。`,
+  ()=>'なきごえを さかさまに きくと、だれかの 名前に きこえる。',
+  n=>`まいとし ${n}がつに なると、すこしだけ 大きく なる。`
+];
+const CRIES = ['ヒュ〜 ドロドロ','ケケケッ','モワ〜ン','ペタ… ペタ…','クスクス','ズズズ…','ピィ〜ヒョロロ','ゴロゴロ…','ポコッ ポコッ','シーン…','バァ〜！','ムニャムニャ'];
+const NA = ['モ','ヌ','ポ','ギ','ズ','ケ','ボ','ノ','ラ','ペ','ド','ム','ピ','ゴ','ユ','ル','ザ','ク','チ','フ'];
+const NB = ['ン','ラ','ゴン','ッチ','ボー','リン','ゾウ','ッピ','ドロ','ニョ','スケ','マル','ヌー','ジー'];
+
+let db = {list:[], next:1, muted:false};
+let cur = null, tab = 'make', cat = 0, sel = [null, null];
+let fighting = false, actx = null, modalId = null, confirmCb = null, toastT = 0, bound = false;
+const svgCache = new Map();
+
+const rseed = () => Math.floor(Math.random() * 2147483647);
+const rint = n => Math.floor(Math.random() * n);
+const pick = a => a[rint(a.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const nm = g => (g.name && g.name.trim()) || 'ななしの おばけ';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function hashStr(s){ let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const partsKey = g => [g.shape, g.eye, g.mouth, g.color, g.pat, g.acc].join('-');
+
+function normalize(g){
+  g = g && typeof g === 'object' ? g : {};
+  const ci = (v, n) => { v = Math.floor(Number(v)); return v >= 0 && v < n ? v : 0; };
+  return {
+    shape:ci(g.shape, SHAPES.length), eye:ci(g.eye, EYES.length), mouth:ci(g.mouth, MOUTHS.length),
+    color:ci(g.color, COLORS.length), pat:ci(g.pat, PATS.length), acc:ci(g.acc, ACCS.length),
+    name: typeof g.name === 'string' ? g.name.slice(0, 10) : '',
+    seed: Number.isFinite(g.seed) ? g.seed >>> 0 : rseed(),
+    id: g.id ? String(g.id) : null, no: Number.isFinite(g.no) && g.no >= 1 ? Math.floor(g.no) : null
+  };
+}
+function randomGhost(name){
+  return normalize({shape:rint(SHAPES.length), eye:rint(EYES.length), mouth:rint(MOUTHS.length), color:rint(COLORS.length), pat:rint(PATS.length), acc:rint(ACCS.length), name:name || '', seed:rseed()});
+}
+function makeName(){ return (pick(NA) + pick(NA) + (Math.random() < 0.4 ? pick(NA) : '') + pick(NB)).slice(0, 10); }
+
+function load(){
+  try {
+    const raw = localStorage.getItem(LS);
+    if (raw){
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.list)){
+        const list = d.list.filter(g => g && typeof g === 'object').slice(0, MAX).map(normalize);
+        const seen = new Set();
+        list.forEach((g, i) => { if (!g.id || seen.has(g.id)) g.id = 'g' + i + '_' + rseed().toString(36); seen.add(g.id); if (!g.no) g.no = i + 1; });
+        const maxNo = list.reduce((m, g) => Math.max(m, g.no), 0);
+        const next = Math.max(Number.isFinite(d.next) ? Math.floor(d.next) : 1, maxNo + 1);
+        return {list, next, muted:!!d.muted};
+      }
+    }
+  } catch (e) {}
+  return {list:[], next:1, muted:false};
+}
+function persist(){ try { localStorage.setItem(LS, JSON.stringify(db)); } catch (e) {} }
+const byId = id => db.list.find(g => g.id === id) || null;
+
+/* ---------- ドット絵 ---------- */
+function buildPixels(g){
+  const S = SHAPES[g.shape], C = COLORS[g.color], P = PATS[g.pat], A = ACCS[g.acc];
+  const map = new Map(), nol = new Set(), K = (x, y) => x + ',' + y;
+  const inB = (x, y) => x >= 0 && x < 16 && y >= 0 && y < 16 && S.f(x, y);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++){
+    if (!inB(x, y)) continue;
+    let c = (!inB(x + 1, y + 1) || !inB(x, y + 1)) ? C.s : C.b;
+    const pc = P.f(x, y, S, C); if (pc) c = pc;
+    map.set(K(x + 2, y + 4), c);
+  }
+  const ink = C.dark ? '#ffe36e' : '#15161c';
+  const pal = {k:ink, w:'#ffffff', r:'#e0413a', p:'#f07a9a', f:C.dark ? '#ffffff' : '#fffdf2'};
+  const face = (x, y, c) => { if (map.has(K(x, y))) map.set(K(x, y), pal[c]); };
+  const E = EYES[g.eye], ey = S.ey + 4;
+  E.p.forEach(([dx, dy, c]) => {
+    if (E.one){ face(8 + dx, ey + dy, c); return; }
+    face(6 + dx, ey + dy, c);
+    face(12 + (E.mirror ? 1 - dx : dx), ey + dy, c);
+  });
+  MOUTHS[g.mouth].p.forEach(([dx, dy, c]) => face(9 + dx, ey + 4 + dy, c));
+  const tops = {};
+  const top = gx => { if (tops[gx] === undefined){ tops[gx] = 12; for (let y = 0; y < 22; y++) if (map.has(K(gx, y))){ tops[gx] = y; break; } } return tops[gx]; };
+  for (let x = 0; x < 20; x++) top(x);
+  if (A.d) A.d((x, y, c) => { if (x < 0 || x > 19 || y < 0 || y > 21) return; map.set(K(x, y), c); if (A.nol) nol.add(K(x, y)); }, top);
+  const outl = [];
+  map.forEach((c, k) => {
+    if (nol.has(k)) return;
+    const [x, y] = k.split(',').map(Number);
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a, b]) => { const kk = K(x + a, y + b); if (!map.has(kk)) outl.push(kk); });
+  });
+  outl.forEach(k => map.set(k, OUT));
+  return map;
+}
+function ghostSVG(g, cls){
+  const key = partsKey(g);
+  let body = svgCache.get(key);
+  if (!body){
+    body = '';
+    buildPixels(g).forEach((c, k) => { const [x, y] = k.split(','); body += `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`; });
+    svgCache.set(key, body);
+  }
+  return `<svg class="${cls || ''}" viewBox="-1 -1 22 24" shape-rendering="crispEdges" aria-hidden="true"><g class="bob">${body}</g></svg>`;
+}
+
+/* ---------- プロフィール ---------- */
+function calc(g){
+  const parts = [SHAPES[g.shape], EYES[g.eye], MOUTHS[g.mouth], COLORS[g.color], PATS[g.pat], ACCS[g.acc]];
+  const st = [1, 1, 1]; let fr = 0;
+  parts.forEach(p => { p.v.forEach((v, i) => { st[i] += v; }); fr += p.fr; });
+  const r = rng((g.seed ^ hashStr(partsKey(g))) >>> 0);
+  const rp = a => a[Math.floor(r() * a.length)];
+  const place = rp(PLACES), n = 2 + Math.floor(r() * 8);
+  const secret = `${rp(TIMES)}に なると、${rp(ACTS)}。むかしは ${rp(PASTS)} だった という うわさが ある。` + rp(CLUES)(n, rp(PLACES));
+  const like = rp(LIKES), hate = rp(HATES), skill = rp(SKILLS);
+  // なきごえ は あとから ふえた項目。既存の乱数の順番を変えないよう最後に引く
+  const head = nm(g).replace(/\s/g, '').slice(0, 2);
+  const cry = r() < 0.4 ? `${head}〜 ${head}〜` : rp(CRIES);
+  return {
+    st: st.map(v => Math.max(1, Math.min(10, v))),
+    fear: Math.max(1, Math.min(5, 1 + Math.floor(fr / 2.2))),
+    place, like, hate, skill, secret, cry
+  };
+}
+function profileHTML(g, no){
+  const p = calc(g);
+  const bars = STATN.map((n, i) => `<div class="bar"><span>${n}</span><span class="cells">${Array.from({length:10}, (_, k) => `<i class="s${i}${k < p.st[i] ? ' on' : ''}"></i>`).join('')}</span><b>${p.st[i]}</b></div>`).join('');
+  return `<div class="ph"><div><div class="no">${no ? 'No.' + pad(no) : 'まだ ずかんに いないよ'}</div><div class="pname">${esc(nm(g))}</div></div>
+<div class="fear"><span class="lbl">こわさ</span><span class="stars" aria-label="こわさ 5の うち ${p.fear}">${'★'.repeat(p.fear)}<span class="off">${'★'.repeat(5 - p.fear)}</span></span></div></div>
+<div class="bars">${bars}</div>
+<dl class="items"><dt>でる ばしょ</dt><dd>${p.place}</dd><dt>すきな もの</dt><dd>${p.like}</dd><dt>にがてな もの</dt><dd>${p.hate}</dd><dt>とくぎ</dt><dd>${p.skill}</dd><dt>なきごえ</dt><dd>「${esc(p.cry)}」</dd></dl>
+<div class="secret"><div class="sl">ひみつ（なぞとき メモ）</div><p>${p.secret}</p></div>`;
+}
+
+/* ---------- おと ---------- */
+function tone(f, d, type, vol, slide){
+  if (db.muted) return;
+  try {
+    if (!actx){ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); }
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+    gn.gain.setValueAtTime(vol || 0.05, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + d + 0.03);
+  } catch (e) {}
+}
+const sfx = {
+  click: () => tone(660, 0.05, 'square', 0.035),
+  save: () => { tone(523, 0.1); setTimeout(() => tone(784, 0.16), 110); },
+  boo: () => tone(320, 0.45, 'triangle', 0.08, -160),
+  dice: () => tone(1100 + rint(300), 0.025, 'square', 0.025),
+  hit: () => tone(200, 0.22, 'sawtooth', 0.05, -110),
+  round: () => { tone(440, 0.08); setTimeout(() => tone(440, 0.08), 140); setTimeout(() => tone(880, 0.14), 280); },
+  crit: () => [784, 988, 1318].forEach((f, i) => setTimeout(() => tone(f, 0.08, 'square', 0.04), i * 60)),
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.16), i * 120))
+};
+function renderMute(){
+  const b = $('#mute');
+  b.setAttribute('aria-pressed', db.muted ? 'true' : 'false');
+  b.setAttribute('aria-label', db.muted ? 'おとを だす' : 'おとを けす');
+  const waves = db.muted ? '<rect x="11" y="5" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="13" y="5" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/>'
+    : '<rect x="11" y="4" width="1" height="5"/><rect x="13" y="3" width="1" height="7"/>';
+  b.innerHTML = `<svg viewBox="0 0 16 13" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="2" y="4" width="3" height="5"/><rect x="5" y="3" width="1" height="7"/><rect x="6" y="2" width="1" height="9"/><rect x="7" y="1" width="1" height="11"/>${waves}</svg>`;
+}
+
+/* ---------- 画面 ---------- */
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function renderBadge(){ $('#badge').textContent = db.list.length; }
+function renderPreview(){
+  $('#stage').innerHTML = ghostSVG(cur, 'big anim');
+  $('#profile').innerHTML = profileHTML(cur, null);
+}
+function renderCats(){
+  $('#cats').innerHTML = CATS.map((c, i) => `<button data-c="${i}" aria-pressed="${i === cat}">${c.n}</button>`).join('');
+}
+function renderOpts(){
+  const C = CATS[cat];
+  $('#opts').innerHTML = C.list.map((o, i) => {
+    const g2 = Object.assign({}, cur, {[C.k]: i});
+    return `<button class="opt" data-i="${i}" aria-pressed="${cur[C.k] === i}">${ghostSVG(g2, '')}<span>${o.n}</span></button>`;
+  }).join('');
+}
+function renderMake(){
+  const inp = $('#name'); if (inp.value !== cur.name) inp.value = cur.name;
+  renderPreview(); renderCats(); renderOpts();
+}
+function renderBook(){
+  $('#count').textContent = `${db.list.length} / ${MAX} たい`;
+  const grid = $('#bookGrid');
+  if (!db.list.length){ grid.innerHTML = '<div class="empty" style="grid-column:1/-1">まだ おばけが いないよ。「つくる」で つくって、ずかんに とうろく しよう。</div>'; return; }
+  grid.innerHTML = db.list.map(g => {
+    const f = calc(g).fear;
+    return `<button class="bk" data-id="${esc(g.id)}"><span class="bk-no">No.${pad(g.no)}</span>${ghostSVG(g, '')}<span class="bk-name">${esc(nm(g))}</span><span class="bk-star" aria-label="こわさ ${f}">${'★'.repeat(f)}</span></button>`;
+  }).join('');
+}
+function fighterHTML(g, side){
+  if (!g) return `<div class="fname" style="padding:30px 0;color:var(--sub)">${side}を<br>えらんでね</div>`;
+  return `${ghostSVG(g, 'anim')}<div class="fname">${esc(nm(g))}</div><div class="score"><i></i><i></i><i></i></div>`;
+}
+function renderBattle(){
+  const enough = db.list.length >= 2;
+  $('#battleEmpty').hidden = enough; $('#battleBody').hidden = !enough;
+  if (!enough) return;
+  sel = sel.map(id => (byId(id) ? id : null));
+  if (!fighting){
+    // えらんでいない がわには、もう かたほうと ちがう おばけを さいしょから いれておく
+    if (!sel[0]) sel[0] = (db.list.find(g => g.id !== sel[1]) || {}).id || null;
+    if (!sel[1]) sel[1] = (db.list.find(g => g.id !== sel[0]) || {}).id || null;
+  }
+  const row = (i) => db.list.map(g => `<button class="pk" data-side="${i}" data-id="${esc(g.id)}" aria-pressed="${sel[i] === g.id}" ${fighting ? 'disabled' : ''}>${ghostSVG(g, '')}<span>${esc(nm(g))}</span></button>`).join('');
+  $('#pickA').innerHTML = row(0); $('#pickB').innerHTML = row(1);
+  if (!fighting){
+    $('#fA').innerHTML = fighterHTML(byId(sel[0]), '1P'); $('#fB').innerHTML = fighterHTML(byId(sel[1]), '2P');
+    $('#fA').classList.remove('winner'); $('#fB').classList.remove('winner');
+  }
+  $('#btnFight').disabled = fighting;
+}
+function setTab(t){
+  if (!['make', 'book', 'battle'].includes(t)) t = 'make';
+  tab = t;
+  ['make', 'book', 'battle'].forEach(v => { $('#v-' + v).hidden = v !== t; });
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'));
+  if (t === 'make') renderMake(); else if (t === 'book') renderBook(); else renderBattle();
+}
+
+/* ---------- ダイアログ ---------- */
+function openDetail(id){
+  const g = byId(id); if (!g) return;
+  modalId = id;
+  $('#modalBody').innerHTML = `<div class="detail-stage">${ghostSVG(g, 'anim')}</div>${profileHTML(g, g.no)}
+<div class="mrow"><button data-act="b0">1Pで バトル</button><button data-act="b1">2Pで バトル</button><button data-act="copy">これを もとに つくる</button><button data-act="del" class="danger">ずかんから けす</button><button data-act="close" class="primary" style="flex-basis:100%">とじる</button></div>`;
+  $('#modal').hidden = false;
+  const b = $('#modalBody [data-act="close"]'); if (b) b.focus();
+}
+function closeModal(){ $('#modal').hidden = true; modalId = null; }
+function showConfirm(msg, cb){
+  $('#cMsg').textContent = msg; confirmCb = cb; $('#confirm').hidden = false; $('#cNo').focus();
+}
+function closeConfirm(){ $('#confirm').hidden = true; confirmCb = null; }
+
+/* ---------- バトル ---------- */
+function setScore(id, n){ const s = document.querySelectorAll(id + ' .score i'); s.forEach((el, i) => el.classList.toggle('on', i < n)); }
+function shake(id){ const el = $(id); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+async function fight(){
+  if (fighting) return;
+  const A = byId(sel[0]), B = byId(sel[1]);
+  if (!A || !B){ toast('1Pと 2Pの おばけを えらんでね'); return; }
+  if (A.id === B.id){ toast('ちがう おばけを 2たい えらんでね'); return; }
+  fighting = true;
+  $('#fA').innerHTML = fighterHTML(A, '1P'); $('#fB').innerHTML = fighterHTML(B, '2P');
+  $('#fA').classList.remove('winner'); $('#fB').classList.remove('winner');
+  renderBattle();
+  const pa = calc(A), pb = calc(B), log = $('#blog');
+  let wa = 0, wb = 0;
+  log.innerHTML = '';
+  const line = (t, c) => { const p = document.createElement('p'); if (c) p.className = c; p.textContent = t; log.appendChild(p); log.scrollTop = log.scrollHeight; };
+  line(`${nm(A)} たい ${nm(B)}、くらべっこバトル はじまり！`);
+  sfx.boo();
+  for (let i = 0; i < 3; i++){
+    $('#round').textContent = `${i + 1}かいせん「${STATN[i]}」`;
+    $('#dA').textContent = '-'; $('#dB').textContent = '-';
+    $('#dA').classList.remove('win'); $('#dB').classList.remove('win');
+    sfx.round();
+    await sleep(800);
+    let d1 = 1, d2 = 1;
+    for (let k = 0; k < 10; k++){
+      d1 = 1 + rint(6); d2 = 1 + rint(6);
+      $('#dA').textContent = d1; $('#dB').textContent = d2; sfx.dice();
+      await sleep(70);
+    }
+    const sa = pa.st[i] + d1, sb = pb.st[i] + d2;
+    line(`${nm(A)}：${STATN[i]} ${pa.st[i]} ＋ サイコロ ${d1} ＝ ${sa}`);
+    line(`${nm(B)}：${STATN[i]} ${pb.st[i]} ＋ サイコロ ${d2} ＝ ${sb}`);
+    await sleep(500);
+    if (sa !== sb){
+      const aw = sa > sb; if (aw) wa++; else wb++;
+      const W = aw ? A : B, pw = aw ? pa : pb, dw = aw ? d1 : d2;
+      $(aw ? '#dA' : '#dB').classList.add('win');
+      shake(aw ? '#fB' : '#fA'); sfx.hit();
+      if (dw === 6){ setTimeout(sfx.crit, 250); line('サイコロ 6！ かいしんの いちげき！', 'hit'); }
+      line(`${nm(W)}の かち！ とくぎ「${pw.skill}」が きまった！`, 'hit');
+    } else {
+      sfx.boo(); line('あいこ！ どちらも ゆずらない…', 'tie');
+    }
+    setScore('#fA', wa); setScore('#fB', wb);
+    await sleep(1100);
+  }
+  if (wa === wb){ $('#round').textContent = 'ひきわけ！'; line(`けっか：${wa} たい ${wb} で ひきわけ！ また しょうぶ しよう。`, 'fin'); sfx.boo(); }
+  else {
+    const W = wa > wb ? A : B;
+    $(wa > wb ? '#fA' : '#fB').classList.add('winner');
+    $('#round').textContent = `${nm(W)}の しょうり！`;
+    line(`けっか：${Math.max(wa, wb)} たい ${Math.min(wa, wb)} で ${nm(W)}の しょうり！`, 'fin');
+    sfx.win();
+  }
+  fighting = false;
+  $('#btnFight').disabled = false;
+  document.querySelectorAll('.pk').forEach(b => { b.disabled = false; });
+}
+
+/* ---------- イベント ---------- */
+function bind(){
+  if (bound) return; // start が 2かい よばれても イベントを にじゅうに つけない
+  bound = true;
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { sfx.click(); setTab(b.dataset.tab); }));
+  $('#mute').addEventListener('click', () => { db.muted = !db.muted; persist(); renderMute(); sfx.click(); });
+  $('#name').addEventListener('input', e => { cur.name = e.target.value.slice(0, 10); $('#profile').innerHTML = profileHTML(cur, null); });
+  $('#btnName').addEventListener('click', () => { cur.name = makeName(); $('#name').value = cur.name; $('#profile').innerHTML = profileHTML(cur, null); sfx.click(); });
+  $('#btnRandom').addEventListener('click', () => { cur = randomGhost(cur.name); renderMake(); sfx.boo(); });
+  $('#btnReroll').addEventListener('click', () => { cur.seed = rseed(); $('#profile').innerHTML = profileHTML(cur, null); sfx.click(); });
+  $('#btnSave').addEventListener('click', () => {
+    if (db.list.length >= MAX){ toast('ずかんが いっぱい（30たい）。けしてから とうろく してね'); sfx.boo(); return; }
+    if (!cur.name.trim()){ cur.name = makeName(); $('#name').value = cur.name; }
+    const same = db.list.find(g => partsKey(g) === partsKey(cur) && g.seed === cur.seed && g.name === cur.name);
+    if (same){ toast(`この おばけは もう No.${pad(same.no)} に いるよ`); sfx.boo(); return; }
+    const e = normalize(cur); e.id = Date.now().toString(36) + rseed().toString(36); e.no = db.next++;
+    db.list.push(e); persist(); renderBadge(); renderPreview();
+    const st = $('#stage'); st.classList.remove('pop'); void st.offsetWidth; st.classList.add('pop');
+    toast(`No.${pad(e.no)}「${nm(e)}」を ずかんに とうろく したよ`); sfx.save();
+  });
+  $('#cats').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (!b) return; cat = Number(b.dataset.c); renderCats(); renderOpts(); sfx.click(); });
+  $('#opts').addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    cur[CATS[cat].k] = Number(b.dataset.i);
+    renderPreview(); renderOpts(); sfx.click();
+  });
+  $('#bookGrid').addEventListener('click', e => { const b = e.target.closest('.bk'); if (!b) return; sfx.click(); openDetail(b.dataset.id); });
+  $('#battleBody').addEventListener('click', e => {
+    const b = e.target.closest('.pk'); if (!b || fighting) return;
+    sel[Number(b.dataset.side)] = b.dataset.id; sfx.click(); renderBattle();
+    $('#round').textContent = 'えらんでね'; $('#dA').textContent = '-'; $('#dB').textContent = '-';
+    $('#dA').classList.remove('win'); $('#dB').classList.remove('win');
+  });
+  $('#btnFight').addEventListener('click', () => { fight(); });
+  $('#modalBody').addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const g = byId(modalId); const act = b.dataset.act;
+    if (act === 'close' || !g){ closeModal(); return; }
+    sfx.click();
+    if (act === 'b0' || act === 'b1'){ sel[act === 'b0' ? 0 : 1] = g.id; closeModal(); setTab('battle'); }
+    else if (act === 'copy'){ cur = normalize(Object.assign({}, g, {id:null, no:null})); closeModal(); setTab('make'); toast('つくる がめんに よみこんだよ'); }
+    else if (act === 'del'){
+      showConfirm(`「${nm(g)}」を ずかんから けしますか？ けすと もとに もどせません。`, () => {
+        db.list = db.list.filter(x => x.id !== g.id); persist(); renderBadge();
+        closeModal(); renderBook(); toast('ずかんから けしたよ');
+      });
+    }
+  });
+  $('#modal').addEventListener('click', e => { if (e.target === $('#modal')) closeModal(); });
+  $('#confirm').addEventListener('click', e => { if (e.target === $('#confirm')) closeConfirm(); });
+  $('#cNo').addEventListener('click', () => { closeConfirm(); });
+  $('#cYes').addEventListener('click', () => { const cb = confirmCb; closeConfirm(); if (cb) cb(); sfx.boo(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!$('#confirm').hidden) closeConfirm(); else if (!$('#modal').hidden) closeModal();
+  });
+}
+
+function start(data){
+  data = data || {};
+  db = load();
+  cur = data.cur ? normalize(data.cur) : randomGhost(makeName());
+  cur.id = null; cur.no = null;
+  cat = Number.isInteger(data.cat) && data.cat >= 0 && data.cat < CATS.length ? data.cat : 0;
+  const sid = v => (typeof v === 'string' && v ? v : null);
+  sel = Array.isArray(data.sel) ? [sid(data.sel[0]), sid(data.sel[1])] : [null, null];
+  bind(); renderMute(); renderBadge();
+  setTab(typeof data.tab === 'string' ? data.tab : 'make');
+}
+
+window.claude?.hot?.snapshot?.(() => ({cur, tab, cat, sel}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

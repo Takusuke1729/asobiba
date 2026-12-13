@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よるの学校からのだっしゅつ</title>
+<meta name="claude:search" content="夜の学校に閉じこめられた主人公が、教室・ろうか・理科室・音楽室を調べて外へ出るポイント＆クリック型の脱出ゲームです。ものをタップして調べ、拾ったアイテムを選んで使い、時計の数字ロックやピアノの色の順番、図形あわせなど6つのなぞを解きます。ドット絵で描いた少しこわい夜の校舎が舞台で、3段階のヒントと、メモをつなげると見えてくる不思議なオチがあります。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+html,body{height:100%;margin:0}
+body{background:#0b0d17;color:#ece4cc;font-family:'DotGothic16',system-ui,sans-serif;display:flex;justify-content:center;overflow-x:hidden}
+:root[data-theme="dark"] body{background:#0b0d17;color:#ece4cc}
+:root[data-theme="light"] body{background:#23262f;color:#ece4cc}
+*{box-sizing:border-box}
+.housing{position:relative;width:100%;max-width:560px;height:100%;display:flex;flex-direction:column;gap:6px;padding:10px;overflow-y:auto;overflow-x:hidden;touch-action:manipulation;
+ background:radial-gradient(circle at 9px 9px,#7a6640 2px,transparent 3px),radial-gradient(circle at calc(100% - 9px) 9px,#7a6640 2px,transparent 3px),radial-gradient(circle at 9px calc(100% - 9px),#7a6640 2px,transparent 3px),radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#7a6640 2px,transparent 3px),repeating-linear-gradient(0deg,#1a1712 0 3px,#1d1a14 3px 6px);
+ border-left:4px solid #3d3424;border-right:4px solid #3d3424;box-shadow:inset 0 0 0 2px #110f0b}
+.top{display:flex;flex-direction:column;gap:6px}
+h1{margin:0;font-size:13px;font-weight:normal;letter-spacing:.15em;color:#b9a36e;text-align:center}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tools .btn{min-width:0;font-size:13px;padding:4px 2px;white-space:nowrap}
+.btn{min-width:44px;min-height:44px;font-family:inherit;font-size:14px;background:#2a2a35;color:#f1e9cf;border:2px solid #6b5a36;border-radius:4px;cursor:pointer;padding:4px 6px;box-shadow:inset 0 -3px 0 #16161d}
+.btn:hover{background:#353545}.btn:focus-visible{outline:3px solid #ffd36a;outline-offset:1px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.danger{border-color:#a8503c;background:#3a2222}
+.btn.wide{width:100%;margin-top:8px}
+.stage{position:relative;flex:none;width:100%;aspect-ratio:16/10;background:#000;border:4px solid #3a3222;box-shadow:0 0 0 2px #0c0b08,inset 0 0 0 2px #5a4a2e;touch-action:manipulation;overflow:hidden}
+.stage svg{display:block;width:100%;height:100%}
+.stage.using{cursor:crosshair}
+.vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 50px 14px rgba(0,0,0,.75)}
+.rname{position:absolute;top:4px;right:4px;background:rgba(8,8,14,.75);border:1px solid #6b5a36;padding:1px 8px;font-size:12px;color:#e6d8a8;pointer-events:none;white-space:nowrap}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:56px;background:rgba(10,10,18,.6);color:#ffd36a;border:2px solid #6b5a36;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.nav.l{left:4px}.nav.r{right:4px}.nav:disabled{opacity:.2;cursor:default}
+.nav:focus-visible{outline:3px solid #ffd36a}
+.hs{cursor:pointer;outline:none}
+.hs:hover .hit,.hs:focus-visible .hit{fill:rgba(255,230,160,.10);stroke:#ffd36a;stroke-width:.6;stroke-dasharray:2 1}
+.msg{min-height:4.4em;background:#0f1018;border:2px solid #4a3f28;padding:8px 10px;font-size:15px;line-height:1.55}
+.invbar{display:flex;align-items:center;gap:8px}
+.lab{font-size:12px;color:#b9a36e;writing-mode:vertical-rl;letter-spacing:.1em}
+.inv{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.slot span{text-align:center;line-height:1.2}
+.slot{min-height:58px;background:#14141c;border:2px solid #3d3424;border-radius:4px;color:#f1e9cf;font-family:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px}
+button.slot{cursor:pointer}button.slot.sel{border-color:#ffd36a;background:#2d2817;box-shadow:0 0 0 2px #ffd36a}
+button.slot:focus-visible{outline:3px solid #ffd36a}
+.ov{position:absolute;inset:0;background:rgba(4,5,10,.84);display:none;align-items:center;justify-content:center;z-index:20;padding:10px}
+.ov.on{display:flex}
+#end{z-index:15;background:rgba(4,5,10,.94)}
+.panel{background:#1b1c26;border:3px solid #6b5a36;box-shadow:inset 0 0 0 2px #0d0d12;width:100%;max-width:440px;max-height:100%;overflow:auto;padding:12px 14px;color:#efe7cf}
+.panel h2{margin:0 0 8px;font-size:18px;font-weight:normal;color:#ffd36a;text-align:center}
+.panel p{margin:6px 0;line-height:1.6}
+.zoom{width:100%;max-width:240px;display:block;margin:4px auto}
+.lock{display:flex;justify-content:center;gap:8px;margin:10px 0}
+.dg{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dv{width:48px;height:50px;background:#0b0c14;border:2px solid #6b5a36;font-size:30px;display:flex;align-items:center;justify-content:center;color:#ffd36a}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.key{min-width:0;min-height:70px;color:#111;font-weight:bold;border-color:#222}
+.dots{text-align:center;margin:6px 0}
+.dots span{display:inline-block;width:14px;height:14px;border:2px solid #6b5a36;margin:0 3px}
+.dots span.on{background:#ffd36a}
+.shapes{display:flex;justify-content:center;gap:10px;margin:10px 0}
+.shp{width:68px;height:68px;display:flex;align-items:center;justify-content:center}
+.memo{background:#e3d8bb;color:#2a2010;padding:10px 12px 36px;margin:8px 0;position:relative;border-left:5px solid #b09c68;line-height:1.6}
+.memo b{display:block;margin-bottom:4px}
+.memo .sig{display:block;text-align:right;font-size:12px;color:#5a4a2a}
+.memo .num{position:absolute;right:6px;bottom:4px;border:2px solid #6b5a36;background:#f4ecd4;padding:0 6px;font-size:17px;line-height:1.3}
+.row{display:flex;gap:8px;margin-top:10px}.row .btn{flex:1}
+.hint{background:#11121a;border-left:4px solid #ffd36a;padding:6px 8px;margin:6px 0}
+.story p{margin:8px 0}
+.q{background:#11121a;border:1px dashed #6b5a36;padding:8px 10px;margin-top:10px;font-size:14px}
+.q ul{margin:4px 0 0;padding-left:1.2em}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.blink{transform-box:fill-box;transform-origin:top;transform:scaleY(0);animation:blink 6s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(0)}95%,97%{transform:scaleY(1)}}
+.flick{animation:flick 4s infinite}
+@keyframes flick{0%,88%,92%,100%{opacity:1}90%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.anim,.shake{animation:none!important}}
+@media (min-width:600px){.housing{border-left-width:6px;border-right-width:6px}}
+</style>
+</head>
+<body>
+<div class="housing" id="housing">
+ <header class="top">
+  <h1>よるの学校からのだっしゅつ</h1>
+  <div class="tools">
+   <button class="btn" id="bHint">ヒント</button>
+   <button class="btn" id="bMemo">メモ</button>
+   <button class="btn" id="bMute" aria-pressed="false">おと</button>
+   <button class="btn" id="bReset">はじめから</button>
+  </div>
+ </header>
+ <div class="stage" id="stage">
+  <svg id="sv" viewBox="0 0 160 100" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="へやの え"></svg>
+  <div class="vig"></div>
+  <div class="rname" id="rname"></div>
+  <button class="nav l" id="bL" aria-label="ひだりの へやへ"><svg viewBox="0 0 10 10" width="18" height="18" aria-hidden="true"><polygon points="7,1 2,5 7,9" fill="currentColor"/></svg></button>
+  <button class="nav r" id="bR" aria-label="みぎの へやへ"><svg viewBox="0 0 10 10" width="18" height="18" aria-hidden="true"><polygon points="3,1 8,5 3,9" fill="currentColor"/></svg></button>
+ </div>
+ <div class="msg" id="msg" aria-live="polite"></div>
+ <div class="invbar"><span class="lab">もちもの</span><div class="inv" id="inv"></div></div>
+ <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="panel"><h2 id="mt"></h2><div id="mb"></div><button class="btn wide" id="mclose">とじる</button></div>
+ </div>
+ <div class="ov" id="end" role="dialog" aria-modal="true"></div>
+</div>
+<script>
+{
+const KEY='yoru-gakko-dasshutsu-v1';
+const ROOMS=['おんがくしつ','きょうしつ','ろうか','りかしつ'];
+const DEF={room:1,solved:{},inv:[],memos:[],hint:{},visits:0,gaze:false,cleared:false,mute:false};
+let state=JSON.parse(JSON.stringify(DEF));
+let sel=null;
+let bound=false;
+const $=s=>document.querySelector(s);
+
+/* ---------- 描画ヘルパー ---------- */
+const r=(x,y,w,h,c,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"${ex}/>`;
+const t=(x,y,s,c,str,a='middle')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="${a}" font-family="DotGothic16,monospace">${str}</text>`;
+const hs=(id,label,x,y,w,h,inner)=>`<g class="hs" data-h="${id}" tabindex="0" role="button" aria-label="${label}">${inner}<rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/></g>`;
+const hand=(cx,cy,len,deg)=>{const a=(deg-90)*Math.PI/180;return [cx+Math.cos(a)*len,cy+Math.sin(a)*len]};
+const HOUR=(8+15/60)*30, MIN=90;
+const ic=inner=>`<svg viewBox="0 0 12 12" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
+
+const ITEMS={
+ light:{name:'でんとう',desc:'ちいさな かいちゅうでんとう。くらい ところを てらせる。',icon:ic(r(1,4,6,4,'#8a8a96')+r(7,3,3,6,'#c4c4cc')+r(10,3,1,6,'#ffe680')+r(2,5,2,1,'#c33'))},
+ rkey:{name:'りかしつの かぎ',desc:'ふるい かぎ。『りかしつ』と ふだが ついている。',icon:ic(r(1,3,4,4,'#d9b440')+r(2,4,2,2,'#14141c')+r(5,5,6,1,'#d9b440')+r(8,6,1,2,'#d9b440')+r(10,6,1,2,'#d9b440'))}
+};
+
+const MEMOS={
+ 1:{t:'しゅくちょく にっし その1',b:'こんやも みまわりを する。きょうしつの とけいは また 8じ15ふんで とまった。まいばん おなじだ。',d:1},
+ 2:{t:'しゅくちょく にっし その2',b:'ろうかで まいごの 子を みつけた。げんかんまで おくってあげた。あの子には、わたしが みえていたのだろうか。',d:9},
+ 3:{t:'しゅくちょく にっし その3',b:'ピアノを ひくと 子どもは こわがる。でも ひかないと、さびしくて ねむれないのだ。',d:7},
+ 4:{t:'しゅくちょく にっし その4',b:'りかしつの 人体もけいは、わたしの みまわりを てつだってくれる。ときどき かってに あるいて しまうけれど。',d:6}
+};
+
+const STEPS=[
+ {id:'clock',room:1,need:null,name:'ひきだしの ばんごう',h:['きょうしつの どこかに すうじの ヒントが あるよ。こくばんを よんでみよう。','こくばんの うえの とけいを タップして、はりを よく みてみよう。','とけいは 8じ15ふん。せんせいの つくえの ばんごうは 8・1・5 だよ。']},
+ {id:'light',room:2,need:'clock',name:'くらい けいじばん',h:['ひきだしで みつけた もちものを つかってみよう。','でんとうで てらせば、くらい ところも よめるよ。ろうかを さがそう。','もちものの でんとうを タップして えらび、ろうかの ひだりの けいじばんを タップ！']},
+ {id:'piano',room:0,need:'light',name:'いろの ピアノ',h:['おんがくしつの ピアノに いろの シールが はってあるよ。','ろうかの けいじばんに、いろの じゅんばんが かいてあったね。','あか → あお → きいろ → みどり の じゅんに おそう。']},
+ {id:'gaze',room:0,need:null,name:'しょうぞうがの めせん',h:['おんがくしつの しょうぞうがを よく みてみよう。','まんなかの え の めは、どこを みているかな？','まず まんなかの しょうぞうがを タップして めを みてね。そのあと、ひだりしたの たいこを しらべよう。']},
+ {id:'door',room:2,need:'piano',name:'りかしつの ドア',h:['ピアノから でてきた かぎは、どこで つかう？','ろうかの みぎがわに ドアが あるね。','かぎを えらんでから、ろうかの『りかしつ』の ドアを タップ。']},
+ {id:'shape',room:3,need:'door',name:'くすりの たなの かたち',h:['りかしつの こくばんを よんでみよう。','「かど」が 3つの かたち、4つの かたち、0この かたちは なにかな？','さんかく → しかく → まる に あわせよう。']},
+ {id:'exit',room:2,need:'shape',name:'げんかんの ばんごう',h:['メモを 4まい あつめよう。メモの みぎしたに すうじが あるよ。','メモの「その1〜その4」の じゅんに、すみの すうじを ならべよう。','げんかんの ばんごうは 1・9・7・6 だよ。']}
+];
+
+/* ---------- 保存 ---------- */
+function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function merge(d){
+ const s=JSON.parse(JSON.stringify(DEF));
+ if(d&&typeof d==='object'){for(const k in DEF){if(d[k]!==undefined&&d[k]!==null)s[k]=d[k]}}
+ if(!(Number.isInteger(s.room)&&s.room>=0&&s.room<=3))s.room=1;
+ if(!Number.isInteger(s.visits)||s.visits<0)s.visits=0;
+ if(!Array.isArray(s.inv))s.inv=[];
+ if(!Array.isArray(s.memos))s.memos=[];
+ if(typeof s.solved!=='object')s.solved={};
+ if(typeof s.hint!=='object')s.hint={};
+ s.inv=s.inv.filter(i=>ITEMS[i]);
+ s.memos=s.memos.map(Number).filter(n=>MEMOS[n]);
+ /* 取り忘れ・こわれたセーブで詰まないように、必要なアイテムを戻す */
+ if(s.solved.clock&&!s.inv.includes('light'))s.inv.unshift('light');
+ if(s.solved.piano&&!s.solved.door&&!s.inv.includes('rkey'))s.inv.push('rkey');
+ return s;
+}
+window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(state)));
+
+/* ---------- 音 ---------- */
+let ac=null;
+function tone(f,d,type='square',v=.05,delay=0){
+ if(state.mute)return;
+ try{
+  if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A()}
+  if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain(),t0=ac.currentTime+delay;
+  o.type=type;o.frequency.setValueAtTime(f,t0);
+  g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d+.05);
+ }catch(e){}
+}
+function snd(k){
+ if(k==='tap')tone(880,.05,'square',.03);
+ else if(k==='ok')[523,659,784,1047].forEach((f,i)=>tone(f,.18,'square',.05,i*.09));
+ else if(k==='ng')tone(130,.3,'sawtooth',.05);
+ else if(k==='step'){tone(110,.08,'triangle',.1);tone(98,.08,'triangle',.1,.18)}
+ else if(k==='creak'){tone(70,.6,'sawtooth',.03);tone(64,.5,'sawtooth',.02,.2)}
+ else if(k==='item'){tone(988,.08,'square',.04);tone(1319,.16,'square',.04,.08)}
+ else if(k==='eerie'){tone(220,.9,'sine',.04);tone(233,.9,'sine',.03,.05)}
+}
+
+/* ---------- 部屋の絵 ---------- */
+function clockMini(cx,cy,rad){
+ const [hx,hy]=hand(cx,cy,rad*.5,HOUR),[mx,my]=hand(cx,cy,rad*.8,MIN);
+ return `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="#e6dcc0" stroke="#5a4630" stroke-width="1"/><line x1="${cx}" y1="${cy}" x2="${hx}" y2="${hy}" stroke="#222" stroke-width="1"/><line x1="${cx}" y1="${cy}" x2="${mx}" y2="${my}" stroke="#222" stroke-width=".6"/>`;
+}
+function creepy(){return state.visits%3===2}
+
+function roomMusic(){
+ let s=r(0,0,160,50,'#211a2b')+r(0,50,160,22,'#2b2030')+r(0,50,160,1,'#3d2e40')+r(0,72,160,28,'#271c1c');
+ for(let i=0;i<4;i++)s+=r(0,76+i*6,160,1,'#1e1515');
+ s+=r(120,4,30,22,'#3b3552')+r(122,6,26,18,'#0c1530')+r(134,6,1,18,'#3b3552')+r(140,9,4,4,'#efe7c0');
+ const other=x=>r(x,8,20,26,'#8a6a2a')+r(x+2,10,16,22,'#2b2233')+r(x+5,12,10,5,'#ddd')+r(x+6,16,8,9,'#d7b894')+r(x+7,20,2,1,'#333')+r(x+11,20,2,1,'#333')+r(x+5,25,10,7,'#1a1a2a');
+ s+=hs('p1','しょうぞうが',14,8,20,26,other(14));
+ s+=hs('p3','しょうぞうが',74,8,20,26,other(74));
+ const x=44;
+ s+=hs('p2','まんなかの しょうぞうが',x,8,20,26,r(x,8,20,26,'#a07c30')+r(x+2,10,16,22,'#2b2233')+r(x+5,12,10,3,'#777')+r(x+6,15,8,10,'#d7b894')+r(x+6,18,8,4,'#222')+r(x+7,19,2,2,'#f4f0e6')+r(x+11,19,2,2,'#f4f0e6')+r(x+7,20,1,1,'#111')+r(x+11,20,1,1,'#111')+r(x+7,19,6,2,'#d7b894',' class="anim blink"')+r(x+8,23,4,1,'#555')+r(x+5,25,10,7,'#2d3550')+r(x+9,25,2,6,'#8a2a2a'));
+ s+=r(52,36,34,10,'#d9cfae')+r(54,39,30,1,'#555')+r(54,41,30,1,'#555')+r(54,43,30,1,'#555')+r(60,38,2,3,'#222')+r(70,40,2,3,'#222')+r(78,37,2,3,'#222');
+ let keys='';for(let i=0;i<13;i++)if(i%7!==2&&i%7!==6)keys+=r(99+i*4,56,2,3,'#111');
+ const st=[['#e8c840',104],['#d84a4a',116],['#4ab86a',128],['#4a7bd8',140]].map(c=>r(c[1],59,4,3,c[0])).join('');
+ s+=hs('piano','ピアノ',94,28,60,44,(state.solved.piano?r(98,28,52,4,'#2a1f2a'):'')+r(96,32,56,24,'#120d12')+r(98,34,52,3,'#1d161d')+r(118,40,12,8,'#1d161d')+r(96,56,56,6,'#eee')+keys+st+r(96,62,56,2,'#120d12')+r(98,64,3,8,'#120d12')+r(147,64,3,8,'#120d12'));
+ s+=hs('drum','たいこ',4,70,32,24,r(8,74,24,4,'#e8dcc0')+r(8,78,24,12,'#a83a3a')+r(8,80,24,1,'#e0c060')+r(8,87,24,1,'#e0c060')+r(8,90,24,2,'#5a2020')+(state.solved.gaze?'':r(30,90,3,2,'#e3d8bb')));
+ return s;
+}
+function roomClass(){
+ let s=r(0,0,160,72,'#1a2140')+r(0,72,160,28,'#2a1f2c');
+ for(let i=0;i<4;i++)s+=r(0,75+i*7,160,1,'#21171f');
+ s+=hs('win','まど',6,12,30,40,r(6,12,30,40,'#3b3552')+r(8,14,26,36,'#0c1530')+r(12,18,6,6,'#efe7c0')+(creepy()?r(24,32,6,18,'#04060c')+r(25,27,4,5,'#04060c')+r(26,29,1,1,'#ffd36a'):'')+r(20,14,1,36,'#3b3552')+r(8,31,26,1,'#3b3552'));
+ s+=hs('board','こくばん',44,16,72,34,r(44,16,72,34,'#5a4630')+r(46,18,68,30,'#1f3b30')+t(80,28,6,'#d8e8d8','とけいが とまった')+t(80,38,6,'#d8e8d8','じかんを わすれないで')+r(100,45,8,2,'#e8e8e8'));
+ s+=hs('clock','とけい',73,1,14,14,clockMini(80,8,5.5));
+ let desks='';[8,46,84].forEach(x=>{desks+=r(x,80,28,4,'#5d4232')+r(x+2,84,2,12,'#3a2a20')+r(x+24,84,2,12,'#3a2a20')});
+ s+=hs('desk','つくえ',6,78,108,20,desks+t(60,84.2,4,'#f0e6c8','かえりたい'));
+ s+=hs('drawer','せんせいの つくえ',114,48,42,26,r(116,50,40,4,'#6d4e38')+r(118,54,36,18,'#4a3428')+(state.solved.clock?r(121,61,18,7,'#1a120c')+r(121,67,18,3,'#6d4e38'):r(122,58,16,8,'#5d4232')+r(128,60,4,4,'#c9a640')+r(129,61,2,2,'#222')));
+ return s;
+}
+function roomHall(){
+ let s='<polygon points="0,0 160,0 100,30 60,30" fill="#10141f"/><polygon points="0,0 60,30 60,70 0,100" fill="#1c2236"/><polygon points="160,0 100,30 100,70 160,100" fill="#191e31"/><polygon points="0,100 60,70 100,70 160,100" fill="#2a2230"/>'+r(60,30,40,40,'#151a2a');
+ s+='<line x1="80" y1="70" x2="80" y2="100" stroke="#3a2e3a" stroke-width=".6"/><line x1="40" y1="80" x2="120" y2="80" stroke="#33283a" stroke-width=".5"/>';
+ s+=r(74,12,12,2,'#262c40')+r(76,22,8,1,'#262c40');
+ s+=r(69,31,22,7,'#1f8a4c',' class="anim flick"')+t(80,36.7,5,'#e2ffec','でぐち');
+ s+=hs('exit','げんかんの とびら',68,39,24,31,r(68,39,24,31,'#4a3528')+r(70,41,9,29,'#33251c')+r(81,41,9,29,'#33251c')+r(77,52,6,6,state.solved.exit?'#3fbf6f':'#c9a640')+r(78,53,4,4,'#1a1a1a'));
+ if(state.solved.door&&state.visits%3===1)s+=r(94,52,4,4,'#07080e')+r(93,56,6,13,'#07080e')+r(96,53,1,1,'#ffd36a');
+ const lit=state.solved.light;
+ let pst=`<polygon points="10,30 44,40 44,60 10,66" fill="${lit?'#d9cfae':'#232840'}" stroke="#4a3f28" stroke-width="1"/>`;
+ if(lit){pst+=['#d84a4a','#4a7bd8','#e8c840','#4ab86a'].map((c,i)=>r(14+i*7,48+(i>1?-1:0),5,5,c)).join('')+t(27,44,4.4,'#3a2a10','じゅんばん')}
+ else pst+=r(18,44,16,1,'#2c3150')+r(18,50,12,1,'#2c3150');
+ s+=hs('poster','けいじばん',8,28,38,40,pst);
+ const open=state.solved.door;
+ s+=hs('rdoor','りかしつの ドア',116,20,26,66,`<polygon points="118,32 140,23 140,84 118,74" fill="${open?'#05070c':'#3b2c24'}" stroke="#251a14" stroke-width="1"/>`+r(119,24,19,7,'#d9d2b8')+t(128.5,29.6,4.2,'#222','りかしつ')+(open?'':r(121,52,2,4,'#c9a640')));
+ return s;
+}
+function roomSci(){
+ let s=r(0,0,160,72,'#162433')+r(0,72,160,28,'#1d2626');
+ for(let i=0;i<16;i++)s+=r(i*10,72,1,28,'#172020');
+ for(let i=0;i<4;i++)s+=r(0,78+i*7,160,1,'#172020');
+ s+=hs('rboard','こくばん',6,8,54,30,r(6,8,54,30,'#5a4630')+r(8,10,50,26,'#1f3b30')+t(33,19.5,6.5,'#d8e8d8','かどの かず')+t(33,32,8,'#f0e6a0','3 → 4 → 0'));
+ const ok=state.solved.shape;
+ let bot='';[[114,'#4ab86a'],[121,'#d84a4a'],[128,'#4a7bd8'],[136,'#e8c840'],[142,'#9a9ad0']].forEach(b=>{bot+=r(b[0],30,4,8,b[1])+r(b[0]+1,27,2,3,'#aab')});
+ s+=hs('cab','くすりの たな',106,10,48,62,r(108,12,44,58,'#3a2f28')+r(111,15,38,26,'#1b2a35')+r(111,38,38,2,'#3a2f28')+bot+r(111,44,38,24,ok?'#120e0b':'#2e2620')+r(116,48,28,10,'#0d0d0d')+t(130,56,6,ok?'#7fe08f':'#bbb',ok?'△ □ ○':'？ ？ ？')+(ok?'':r(128,60,4,4,'#c9a640')));
+ const x=[66,92,44][state.visits%3],sk='#d6c3a0',bl='#8fb0c8';
+ s+=hs('model','人体もけい',x-5,24,18,48,r(x,26,8,8,sk)+r(x+4,26,4,8,bl)+r(x+2,29,1,1,'#111')+r(x+5,29,1,1,'#ffd36a')+r(x+3,34,2,2,sk)+r(x-1,36,10,16,sk)+r(x+4,36,5,16,bl)+r(x+4,36,1,16,'#6b7f90')+r(x+1,41,3,1,'#9a8668')+r(x+1,45,3,1,'#9a8668')+r(x-4,37,3,13,sk)+r(x+9,37,3,13,bl)+r(x,52,3,17,sk)+r(x+5,52,3,17,bl)+r(x-2,69,12,2,'#333'));
+ s+=hs('table','じっけんだい',14,56,80,20,r(14,58,80,5,'#0e0f12')+r(18,63,4,13,'#0e0f12')+r(86,63,4,13,'#0e0f12')+r(24,52,5,6,'#8fd0e0')+r(24,55,5,3,'#4ab86a')+r(34,50,4,8,'#aab')+r(76,53,6,5,'#8fd0e0'));
+ return s;
+}
+function renderScene(){
+ $('#sv').innerHTML=[roomMusic,roomClass,roomHall,roomSci][state.room]();
+ $('#sv').setAttribute('aria-label',ROOMS[state.room]+'の え');
+}
+
+/* ---------- ズーム絵 ---------- */
+function clockBig(){
+ const [hx,hy]=hand(50,50,20,HOUR),[mx,my]=hand(50,50,31,MIN);
+ let n='';for(let i=1;i<=12;i++){const [x,y]=hand(50,50,35,i*30);n+=t(x,y+3,9,'#2a2010',String(i))}
+ return `<svg viewBox="0 0 100 100" class="zoom" aria-label="8じ15ふんで とまった とけい"><circle cx="50" cy="50" r="47" fill="#5a4630"/><circle cx="50" cy="50" r="43" fill="#ece4c8"/>${n}<line x1="50" y1="50" x2="${hx}" y2="${hy}" stroke="#222" stroke-width="5" stroke-linecap="round"/><line x1="50" y1="50" x2="${mx}" y2="${my}" stroke="#222" stroke-width="3" stroke-linecap="round"/>${r(47,47,6,6,'#a33')}</svg>`;
+}
+function portraitBig(){
+ return `<svg viewBox="0 0 40 50" class="zoom" shape-rendering="crispEdges" aria-label="めが ひだりしたを みている しょうぞうが">${r(0,0,40,50,'#a07c30')+r(3,3,34,40,'#2b2233')+r(10,7,20,5,'#777')+r(8,10,3,8,'#777')+r(29,10,3,8,'#777')+r(11,11,18,20,'#d7b894')+r(12,16,7,6,'#222')+r(21,16,7,6,'#222')+r(13,17,5,4,'#f4f0e6')+r(22,17,5,4,'#f4f0e6')+r(13,19,2,2,'#111')+r(22,19,2,2,'#111')+r(19,18,2,1,'#222')+r(15,25,10,2,'#555')+r(9,31,22,12,'#2d3550')+r(17,31,6,3,'#eee')+r(19,33,2,9,'#8a2a2a')+r(11,44,18,5,'#c9a640')+t(20,48,3.4,'#3a2a10','か…やま')}</svg>`;
+}
+function posterBig(){
+ const c=[['#d84a4a','あか'],['#4a7bd8','あお'],['#e8c840','きいろ'],['#4ab86a','みどり']];
+ return `<svg viewBox="0 0 100 62" class="zoom" style="max-width:300px" aria-label="あか、あお、きいろ、みどりの じゅんばん">${r(0,0,100,62,'#d9cfae')+r(48,1,4,4,'#a33')+t(50,14,7,'#3a2a10','おんがくかいの じゅんばん')+c.map((x,i)=>`<circle cx="${14+i*24}" cy="32" r="8" fill="${x[0]}"/>`+t(14+i*24,50,6,'#3a2a10',(i+1)+'.'+x[1])).join('')}</svg>`;
+}
+function memoCard(n){const m=MEMOS[n];return `<div class="memo"><b>${m.t}</b>${m.b}<span class="sig">— か・やま</span><span class="num">${m.d}</span></div>`}
+
+/* ---------- UI ---------- */
+function say(s){$('#msg').textContent=s}
+function openModal(title,html,mount){
+ $('#mt').textContent=title;$('#mb').innerHTML=html;$('#ov').classList.add('on');
+ if(mount)mount($('#mb'));
+ const f=$('#mb').querySelector('button')||$('#mclose');f.focus();
+}
+function closeModal(){$('#ov').classList.remove('on')}
+function renderInv(){
+ const box=$('#inv');let h='';
+ for(let i=0;i<4;i++){const id=state.inv[i];
+  h+=id?`<button class="slot${sel===id?' sel':''}" data-it="${id}" aria-pressed="${sel===id}" aria-label="${ITEMS[id].name}">${ITEMS[id].icon}<span>${ITEMS[id].name}</span></button>`:'<div class="slot" aria-hidden="true"></div>';}
+ box.innerHTML=h;
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>pick(b.dataset.it));
+ $('#stage').classList.toggle('using',!!sel);
+}
+function render(){
+ renderScene();renderInv();
+ $('#rname').textContent=ROOMS[state.room];
+ $('#bL').disabled=state.room===0;$('#bR').disabled=state.room===3;
+ $('#bMemo').textContent=`メモ ${state.memos.length}/4`;
+ $('#bMute').textContent=state.mute?'おと オフ':'おと オン';
+ $('#bMute').setAttribute('aria-pressed',String(state.mute));
+}
+function pick(id){
+ snd('tap');sel=sel===id?null:id;
+ say(sel?`${ITEMS[id].name}を えらんだ。${ITEMS[id].desc} つかいたい ところを タップしよう。`:'えらぶのを やめた。');
+ renderInv();
+}
+function addItem(id){if(!state.inv.includes(id))state.inv.push(id);snd('item')}
+function addMemo(n){if(!state.memos.includes(n))state.memos.push(n);state.memos.sort()}
+function solve(id){state.solved[id]=1;save()}
+
+/* ---------- パズル ---------- */
+function numLock(title,ans,text,onOk){
+ const v=ans.map(()=>0);
+ const cols=ans.map((_,i)=>`<div class="dg"><button class="btn up" data-i="${i}" aria-label="${i+1}けためを ふやす">▲</button><div class="dv" id="dv${i}">0</div><button class="btn dn" data-i="${i}" aria-label="${i+1}けためを へらす">▼</button></div>`).join('');
+ openModal(title,`<p id="lp">${text}</p><div class="lock" id="lk">${cols}</div><button class="btn wide" id="lo">あける</button>`,b=>{
+  b.querySelectorAll('.up,.dn').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.i;v[i]=(v[i]+(btn.classList.contains('up')?1:9))%10;b.querySelector('#dv'+i).textContent=v[i];snd('tap')});
+  b.querySelector('#lo').onclick=()=>{
+   if(v.every((x,i)=>x===ans[i])){closeModal();snd('ok');onOk()}
+   else{snd('ng');const lk=b.querySelector('#lk');lk.classList.remove('shake');void lk.offsetWidth;lk.classList.add('shake');b.querySelector('#lp').textContent='ガチャ…ひらかない。ばんごうが ちがうみたいだ。'}
+  };
+ });
+}
+function pianoUI(){
+ const keys=[['y','きいろ','#e8c840',784],['r','あか','#d84a4a',523],['g','みどり','#4ab86a',1047],['b','あお','#4a7bd8',659]];
+ const ans='r,b,y,g';let seq=[];
+ openModal('ピアノ',`<p id="pp">いろの シールが はってある けんばん。4かい おしてみよう。</p><div class="dots" id="dots"></div><div class="keys">${keys.map(k=>`<button class="btn key" data-k="${k[0]}" style="background:${k[2]}">${k[1]}</button>`).join('')}</div>`,b=>{
+  const dots=b.querySelector('#dots');
+  const draw=()=>{dots.innerHTML=[0,1,2,3].map(i=>`<span class="${i<seq.length?'on':''}"></span>`).join('')};
+  draw();
+  b.querySelectorAll('.key').forEach(btn=>btn.onclick=()=>{
+   if(seq.length>=4)return;
+   const k=keys.find(x=>x[0]===btn.dataset.k);tone(k[3],.4,'triangle',.09);seq.push(k[0]);draw();
+   if(seq.length===4){
+    if(seq.join()===ans)setTimeout(()=>{closeModal();if(!state.solved.piano){snd('ok');solvePiano()}},400);
+    else setTimeout(()=>{snd('ng');const pp=b.querySelector('#pp');if(pp)pp.textContent='…なにも おこらない。じゅんばんが ちがうのかな？';seq=[];if(b.contains(dots))draw()},400);
+   }
+  });
+ });
+}
+const SH=['ci','tri','sq','star'],SHN={ci:'まる',tri:'さんかく',sq:'しかく',star:'ほし'};
+function shapeSVG(s){
+ const p={ci:'<circle cx="10" cy="10" r="7"/>',tri:'<polygon points="10,3 17,16 3,16"/>',sq:'<rect x="4" y="4" width="12" height="12"/>',star:'<polygon points="10,2 12,8 18,8 13,12 15,18 10,14 5,18 7,12 2,8 8,8"/>'}[s];
+ return `<svg viewBox="0 0 20 20" width="38" height="38" fill="#f0e6a0" aria-hidden="true">${p}</svg>`;
+}
+function shapeUI(){
+ const v=[0,0,0];
+ const btn=i=>`<button class="btn shp" data-i="${i}" aria-label="${i+1}ばんめ ${SHN[SH[v[i]]]}">${shapeSVG(SH[v[i]])}</button>`;
+ openModal('くすりの たなの ロック',`<p id="sp">3つの マドに かたちを あわせる ロックだ。タップすると かたちが かわる。</p><div class="shapes" id="shs">${[0,1,2].map(btn).join('')}</div><button class="btn wide" id="so">あわせる</button>`,b=>{
+  const bindS=()=>b.querySelectorAll('.shp').forEach(e=>e.onclick=()=>{const i=+e.dataset.i;v[i]=(v[i]+1)%SH.length;snd('tap');b.querySelector('#shs').innerHTML=[0,1,2].map(btn).join('');bindS();b.querySelector(`.shp[data-i="${i}"]`).focus()});
+  bindS();
+  b.querySelector('#so').onclick=()=>{
+   if(SH[v[0]]==='tri'&&SH[v[1]]==='sq'&&SH[v[2]]==='ci'){closeModal();snd('ok');solveShape()}
+   else{snd('ng');b.querySelector('#sp').textContent='カチッ…ひらかない。りかしつの こくばんの「かどの かず」を おもいだそう。'}
+  };
+ });
+}
+
+/* ---------- 解いたとき ---------- */
+function solveClock(){solve('clock');addItem('light');addMemo(1);save();render();
+ say('ひきだしが ひらいた！ でんとう と、ふるい メモを みつけた。');
+ openModal('メモを みつけた',memoCard(1)+'<p>メモの みぎしたに ちいさな すうじが かいてある。</p>');}
+function solveLight(){solve('light');addMemo(2);sel=null;save();render();snd('item');
+ say('でんとうで てらすと、けいじばんの いろが うかびあがった。うらに メモも はってある。');
+ openModal('けいじばん',posterBig()+memoCard(2));}
+function solvePiano(){solve('piano');addItem('rkey');save();render();
+ say('ポロロン…だれも さわっていない けんばんが ひとりでに なった。ふたの なかから かぎが でてきた！');}
+function solveShape(){solve('shape');addMemo(4);save();render();
+ say('たなが ひらいた。メモが はいっていた。…人体もけいが こっちを みている きがする。');
+ openModal('メモを みつけた',memoCard(4)+'<p>これで メモが 4まい…？ すみの すうじが きになる。</p>');}
+function solveExit(){solve('exit');state.cleared=true;save();render();showEnding()}
+
+/* ---------- 調べる ---------- */
+function look(id){
+ const s=state.solved;
+ switch(id){
+  case 'clock':openModal('とけい',clockBig()+'<p>はりが うごいていない。<b>8じ15ふん</b>で とまっている。</p>');say('とけいは 8じ15ふんで とまっている。');break;
+  case 'board':say('こくばんに『とけいが とまった じかんを わすれないで』と かいてある。…だれが かいたんだろう。');break;
+  case 'drawer':if(!s.clock)numLock('せんせいの つくえ',[8,1,5],'ひきだしに 3けたの ばんごうロックが ついている。',solveClock);else say('ひきだしは もう からっぽだ。');break;
+  case 'win':say(creepy()?'…いま、まどの そとに だれか たっていた？ ここは 3がい なのに。':'まどの そとは まっくら。おつきさまが みえる。');if(creepy())snd('eerie');break;
+  case 'desk':say('だれかの つくえに『はやく かえりたい』と らくがきが ある。');break;
+  case 'poster':if(s.light)openModal('けいじばん',posterBig());else say('けいじばん。くらくて なにも よめない…。てらす ものが あれば。');break;
+  case 'rdoor':if(s.door){go(1)}else{say('『りかしつ』の ドア。かぎが かかっている。');snd('ng')}break;
+  case 'exit':if(!s.exit)numLock('げんかんの とびら',[1,9,7,6],'4けたの ばんごうロック。とびらに『しゅくちょくが はじまった とし』と ほってある。（しゅくちょく にっしの メモが ヒントかも）',solveExit);else say('げんかんの とびらは もう あいている。');break;
+  case 'p2':state.gaze=true;save();openModal('まんなかの しょうぞうが',portraitBig()+'<p>めがねの おじいさんの え。…め が、<b>ひだりした</b>を じっと みている。なまえの ふだは かすれて よめない。</p>');say('しょうぞうがの めが、ひだりしたを みている…。');break;
+  case 'p1':case 'p3':say('しらない おんがくかの え。め を とじている。…さっきは あいていたような。');break;
+  case 'drum':
+   if(s.gaze)say('ふつうの たいこだ。');
+   else if(state.gaze){solve('gaze');addMemo(3);save();render();snd('item');say('しょうぞうがが みていた たいこの したに、メモが はさまっていた！');openModal('メモを みつけた',memoCard(3));}
+   else say('ふるい たいこ。…なかから トン、と おとが した きがする。');
+   break;
+  case 'piano':if(!s.piano)pianoUI();else say('ピアノの ふたが あいている。もう なにも はいっていない。');break;
+  case 'rboard':say('こくばんに『かどの かず 3 → 4 → 0』と かいてある。');break;
+  case 'cab':if(!s.shape)shapeUI();else say('たなは からっぽだ。くすりびんが しずかに ならんでいる。');break;
+  case 'model':say(state.visits%2?'人体もけい。からだの はんぶんが あおい。…め が ひかった？':'人体もけい。さっきと たっている ばしょが ちがう きがする…。');break;
+  case 'table':say('じっけんだい。ビーカーが ならんでいる。においは しない。');break;
+ }
+}
+function useItem(it,id){
+ if(it==='light'&&id==='poster'&&!state.solved.light){solveLight();return true}
+ if(it==='rkey'&&id==='rdoor'&&!state.solved.door){
+  solve('door');state.inv=state.inv.filter(x=>x!=='rkey');sel=null;save();render();snd('creak');
+  say('ガチャリ。りかしつの ドアが ひらいた。…なかから ひんやりした かぜ。');return true}
+ if(it==='light'&&id==='model'){sel=null;renderInv();say('でんとうで てらすと、人体もけいが にこっと わらった…ような きがした。');return true}
+ if(it==='light'&&id==='win'){sel=null;renderInv();say('まどの そとを てらした。…だれも いない。');return true}
+ return false;
+}
+function tap(id){
+ snd('tap');
+ if(sel){if(useItem(sel,id))return;sel=null;renderInv();say('ここでは つかえないみたい。');return}
+ look(id);
+}
+const ENTER=[
+ ['おんがくしつ。かべに しょうぞうがが ならんでいる。','おんがくしつ。…いま、だれかに みられていた きがする。'],
+ ['きょうしつ。とけいの おとが しない。','きょうしつ。まどの そとで なにかが うごいた…？'],
+ ['ろうか。みどりの『でぐち』の あかりだけが ひかっている。','ろうか。とおくで ペタ…ペタ…と あしおとが した きがする。'],
+ ['りかしつ。くすりの においは しない。','りかしつ。人体もけいの いちが、さっきと ちがう…？']
+];
+function go(d){
+ const n=state.room+d;
+ if(n<0||n>3)return;
+ if(n===3&&!state.solved.door){say('りかしつは かぎが かかっている。ろうかの ドアを しらべよう。');snd('ng');return}
+ state.room=n;state.visits++;sel=null;save();render();snd('step');
+ say(ENTER[n][creepy()?1:0]);
+}
+
+/* ---------- ヒント・メモ・リセット ---------- */
+function curStep(){
+ const av=STEPS.filter(s=>!state.solved[s.id]&&(!s.need||state.solved[s.need]));
+ return av.find(s=>s.room===state.room)||av[0]||null;
+}
+function openHint(){
+ const s=curStep();
+ if(!s){openModal('ヒント','<p>もう ぜんぶの なぞを といたよ！</p>');return}
+ const show=()=>{
+  const lv=state.hint[s.id]||0;
+  let h=`<p>いまの なぞ：<b>${s.name}</b>（${ROOMS[s.room]}）</p>`;
+  for(let i=0;i<lv;i++)h+=`<div class="hint">ヒント${i+1}：${s.h[i]}</div>`;
+  if(lv<3)h+=`<button class="btn wide" id="hn">ヒント${lv+1}を みる${lv===2?'（ほぼ こたえ）':''}</button>`;
+  return h;
+ };
+ const mount=b=>{const n=b.querySelector('#hn');if(n)n.onclick=()=>{state.hint[s.id]=(state.hint[s.id]||0)+1;save();snd('tap');b.innerHTML=show();mount(b);const f=b.querySelector('#hn')||$('#mclose');f.focus()}};
+ openModal('ヒント',show(),mount);
+}
+function openMemos(){
+ let h=state.memos.length?state.memos.map(memoCard).join(''):'<p>まだ メモを もっていない。</p>';
+ const rest=4-state.memos.length;
+ h+=rest?`<p>あと ${rest}まい どこかに あるはず…。</p>`:'<p>4まい そろった。すみの すうじを じゅんに ならべると…？</p>';
+ openModal('しゅくちょく にっし',h);
+}
+function askReset(){
+ openModal('はじめから？','<p>いままでの しんこうが きえるよ。ほんとうに はじめから やりなおす？</p><div class="row"><button class="btn" id="cNo">やめる</button><button class="btn danger" id="cYes">はじめから</button></div>',b=>{
+  b.querySelector('#cNo').onclick=closeModal;
+  b.querySelector('#cYes').onclick=doReset;
+ });
+}
+function doReset(){
+ const m=state.mute;state=merge(null);state.mute=m;sel=null;save();
+ closeModal();$('#end').classList.remove('on');render();
+ say('よるの学校に とじこめられた…。でぐちを さがそう。ものを タップすると しらべられるよ。');
+}
+function showEnding(){
+ const e=$('#end');
+ const sky=r(0,0,160,14,'#9fb8d8')+r(0,14,160,10,'#e8a87c')+r(0,24,160,10,'#f2c890')+r(128,10,10,10,'#ffe8a0')+r(0,58,160,12,'#3a3028');
+ let win='';for(let y=36;y<=48;y+=12)for(let x=36;x<=116;x+=16)win+=r(x,y,8,7,x===68&&y===36?'#ffd36a':'#1e1b2c');
+ const pic=`<svg viewBox="0 0 160 70" shape-rendering="crispEdges" style="width:100%;display:block" aria-label="あさの がっこう">${sky+r(28,30,104,28,'#3a3550')+r(70,22,20,8,'#3a3550')+r(76,24,8,5,'#e6dcc0')+win+r(71,38,2,5,'#333')+r(71,37,2,1,'#333')+r(74,38,1,2,'#333')+r(74,50,12,8,'#4a3528')}</svg>`;
+ e.innerHTML=`<div class="panel"><h2>だっしゅつ せいこう！</h2>${pic}<div class="story">
+ <p>げんかんの とびらが ひらいた。そとは もう、うっすら あさだ。</p>
+ <p>ふりかえると、げんかんの かべに ふるい しゃしんが かざってあった。</p>
+ <p>『1976ねん しゅくちょく かげやま先生』</p>
+ <p>その かおは…おんがくしつの まんなかの しょうぞうがと、おなじ かおだった。</p>
+ <p>メモの すうじ「1976」は、先生が よるの学校を まもりはじめた とし。先生は いまも、まいばん みまわりを つづけているのかもしれない。</p>
+ <p>3がいの まどで、だれかが ちいさく てを ふった。<br>「きをつけて かえるんだよ」</p></div>
+ <div class="q"><b>かんがえてみよう</b><ul><li>とけいが まいばん 8じ15ふんで とまるのは なぜ？</li><li>メモ その2の「まいごの 子」って、もしかして…？</li><li>人体もけいが あるきまわるのは、だれの ため？</li></ul></div>
+ <div class="row"><button class="btn" id="eMemo">メモを よむ</button><button class="btn" id="eReset">はじめから</button></div></div>`;
+ e.classList.add('on');
+ $('#eMemo').onclick=openMemos;$('#eReset').onclick=askReset;$('#eMemo').focus();
+}
+
+/* ---------- 起動 ---------- */
+function bind(){
+ if(bound)return;bound=true;
+ const sv=$('#sv');
+ sv.addEventListener('click',e=>{const g=e.target.closest('.hs');if(g)tap(g.dataset.h)});
+ sv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest&&e.target.closest('.hs');if(g){e.preventDefault();tap(g.dataset.h)}}});
+ $('#bL').onclick=()=>go(-1);$('#bR').onclick=()=>go(1);
+ $('#bHint').onclick=()=>{snd('tap');openHint()};
+ $('#bMemo').onclick=()=>{snd('tap');openMemos()};
+ $('#bMute').onclick=()=>{state.mute=!state.mute;save();render();snd('tap')};
+ $('#bReset').onclick=()=>{snd('tap');askReset()};
+ $('#mclose').onclick=closeModal;
+ document.addEventListener('keydown',e=>{
+  if($('#ov').classList.contains('on')){if(e.key==='Escape')closeModal();return}
+  if($('#end').classList.contains('on'))return;
+  if(e.key==='ArrowLeft')go(-1);
+  else if(e.key==='ArrowRight')go(1);
+  else if(e.key==='h'||e.key==='H')openHint();
+  else if(e.key==='m'||e.key==='M')openMemos();
+  else if(/^[1-4]$/.test(e.key)){const id=state.inv[+e.key-1];if(id)pick(id)}
+ });
+}
+function start(data){
+ const d=(data&&typeof data==='object'&&data.room!==undefined)?data:load();
+ state=merge(d);
+ if(state.room===3&&!state.solved.door)state.room=2;
+ sel=null;bind();render();
+ say(state.cleared?'だっしゅつ ずみ。もういちど あそぶなら「はじめから」。':'よるの学校に とじこめられた…。でぐちを さがそう。ものを タップすると しらべられるよ。（←→キーでも いどうできる）');
+ if(state.cleared)showEnding();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
