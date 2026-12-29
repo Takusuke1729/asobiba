@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ブロックじま</title>
-<meta name="claude:search" content="横から見たドット絵の島で、ブロックをこわしたり、おいたりして遊ぶサンドボックスゲームです。◀ ▶ とジャンプのボタンで歩き、「こわす／おく」を切りかえて、手のとどくブロックをタップします。昼と夜がめぐり、夜はランプや光る石があたりを照らします。「おだい」の建築のお題をクリアすると、ごほうびのブロックがもらえます。クリエイティブモードでは、べつの島でブロックが使いほうだいになり、空を飛びながら色ブロックで自由に建築できます。">
+<meta name="claude:search" content="横から見たドット絵の島で、ブロックをこわしたり、おいたりして遊ぶサンドボックスゲームです。◀ ▶ とジャンプのボタンで歩き、「こわす／おく」を切りかえて、手のとどくブロックをタップします。昼と夜がめぐり、夜はランプや光る石があたりを照らします。「おだい」の建築のお題をクリアすると、ごほうびのブロックがもらえます。クリエイティブモードでは、べつの島でブロックが使いほうだいになり、空を飛びながら色ブロックで自由に建築できます。サバイバルモードでは、夜に出るモンスターからドアのある家で身を守ります。3D版にも行けます。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
@@ -53,6 +53,11 @@ canvas#cv{display:block;width:100%;height:100%;image-rendering:pixelated;image-r
 .cbtn.mode.paint{background:#7a4fc0}
 .qrow{display:flex;gap:6px}.qrow .quest{flex:1;min-width:0}
 .qrow .sbtn{flex:1;padding:0 4px;font-size:13px;line-height:1.2}
+.qrow #bEat{flex:0 0 auto;padding:0 8px}
+.hud .life{color:#ff7d8c;letter-spacing:1px}
+.screen.ouch::after{content:"";position:absolute;inset:0;background:rgba(230,40,40,.35);pointer-events:none}
+.dlg .big{display:block;width:100%;margin:8px 0;padding:10px 12px;text-align:left;line-height:1.35}
+.dlg .big small{display:block;color:var(--sub);font-size:12px}
 .qrow #bPlay{flex:0 0 auto;padding:0 8px;background:var(--accent);color:#1d1508;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 .qrow .sbtn:disabled{opacity:.45}
 .hotbar.two{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:minmax(44px,1fr)}
@@ -91,11 +96,11 @@ canvas#cv{display:block;width:100%;height:100%;image-rendering:pixelated;image-r
   </div>
   <div class="screen" id="screen">
    <canvas id="cv"></canvas>
-   <div class="hud"><span id="hTime">ひる</span><span id="hSel">いた</span></div>
+   <div class="hud"><span id="hTime">ひる</span><span id="hLife" class="life" hidden></span><span id="hSel">いた</span></div>
    <div class="toast" id="toast"></div>
   </div>
   <div class="qrow"><button class="quest" id="qBtn" aria-label="おだい いちらん"><span class="qlabel">おだい</span><span class="qtext" id="qText"></span><span class="qprog"><i id="qBar"></i></span></button>
-   <button id="bBrush" class="sbtn" hidden></button><button id="bTime" class="sbtn" hidden></button><button id="bUndo" class="sbtn" hidden>1つ まえに</button><button id="bPlay" class="sbtn"></button></div>
+   <button id="bBrush" class="sbtn" hidden></button><button id="bTime" class="sbtn" hidden></button><button id="bUndo" class="sbtn" hidden>1つ まえに</button><button id="bEat" class="sbtn" hidden></button><button id="bPlay" class="sbtn">モード</button></div>
   <div class="hotbar" id="hotbar"></div>
   <div class="ctrls">
    <button id="bL" class="cbtn" aria-label="ひだり"><svg viewBox="0 0 10 10" fill="currentColor"><path d="M7 1v8L2 5z"/></svg></button>
@@ -121,10 +126,13 @@ const COL=['#000','#4fae4a','#8a5a35','#7f868e','#e2cd8e','#3a78c8','#8a6239','#
 // クリエイティブだけの いろブロック（14ばんから）
 const PAINT=[['しろ','#f2f2ee'],['くろ','#26262e'],['あか','#d9382f'],['オレンジ','#f0872b'],['きいろ','#f7d038'],['みどり','#3fae49'],['みずいろ','#6fd0ee'],['あお','#2f62d0'],['むらさき','#8a4bc9'],['ピンク','#f48fb8']];
 const MAXID=13+PAINT.length;PAINT.forEach(([n,c])=>{NAME.push(n);COL.push(c);DROP.push(0);DROPN.push(0);LIGHT.push(0);OPQ.push(1);NATURAL.push(0);});
-const HOTS=[DIRT,STONE,SAND,PLANK,GLASS,BRICK,LAMP,ORE],HOTC=HOTS.concat([GRASS,LOG,LEAF,WATER],PAINT.map((_,i)=>14+i));
+// ドア（とじている・あいている）
+const DOOR=MAXID+1,DOORO=MAXID+2,LAST=DOORO;NAME.push('ドア','ドア');COL.push('#a8703a','#a8703a');DROP.push(DOOR,DOOR);DROPN.push(1,1);LIGHT.push(0,0);OPQ.push(1,0);NATURAL.push(0,0);
+const HOTS=[DIRT,STONE,SAND,PLANK,GLASS,BRICK,LAMP,ORE,DOOR],HOTC=HOTS.concat([GRASS,LOG,LEAF,WATER],PAINT.map((_,i)=>14+i));
 let HOT=HOTS;
-const KEY='blockjima_save_v1',MKEY='blockjima_mute',CKEY='blockjima_creative_v1',PKEY='blockjima_playmode';
-const solid=id=>id!==AIR&&id!==WATER;
+const KEY='blockjima_save_v1',MKEY='blockjima_mute',CKEY='blockjima_creative_v1',PKEY='blockjima_playmode',SKEY='blockjima_survival_v1';
+const KEYS={adventure:KEY,creative:CKEY,survival:SKEY};
+const solid=id=>id!==AIR&&id!==WATER&&id!==DOORO;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 let RM=false;
 try{RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){RM=false;}
@@ -159,11 +167,13 @@ function mkTex(id){
  case LAMP:fill('#4a3a2a');g.fillStyle='#2e2419';g.fillRect(0,0,16,2);g.fillRect(0,14,16,2);g.fillStyle='#ffd866';g.fillRect(3,3,10,10);g.fillStyle='#fff3b8';g.fillRect(5,5,6,6);
   g.fillStyle='#e6a93a';g.fillRect(3,12,10,1);g.fillStyle='#5a4632';g.fillRect(7,3,2,10);g.fillRect(3,7,10,2);break;
  case BED:fill('#2b2b33');speck(['#45454f','#1c1c22'],60);break;
+ case DOOR:fill('#5a371b');g.fillStyle='#b47a42';g.fillRect(2,1,12,15);g.fillStyle='#8f5c2e';g.fillRect(2,8,12,1);g.fillRect(7,9,1,7);g.fillStyle='#bfe6f5';g.fillRect(4,3,8,4);g.fillStyle='#8f5c2e';g.fillRect(7,3,1,4);g.fillStyle='#ffd866';g.fillRect(11,10,2,2);break;
+ case DOORO:g.fillStyle='rgba(20,14,10,.45)';g.fillRect(2,1,12,15);g.fillStyle='#5a371b';g.fillRect(0,0,16,1);g.fillRect(0,0,2,16);g.fillRect(14,0,2,16);g.fillStyle='#b47a42';g.fillRect(2,1,3,15);g.fillStyle='#ffd866';g.fillRect(4,9,1,2);break;
  default:if(id>13){fill(COL[id]);g.fillStyle='rgba(255,255,255,.28)';g.fillRect(0,0,16,1);g.fillRect(0,0,1,16);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,15,16,1);g.fillRect(15,0,1,16);}break;
  }
  return c;
 }
-const TEX=[];for(let i=0;i<=MAXID;i++)TEX[i]=mkTex(i);
+const TEX=[];for(let i=0;i<=LAST;i++)TEX[i]=mkTex(i);
 const WALLT=(()=>{const c=document.createElement('canvas');c.width=c.height=TS;const g=c.getContext('2d');const r=rng(5);g.fillStyle='#2e241d';g.fillRect(0,0,16,16);
  for(let i=0;i<40;i++){g.fillStyle=r()<.5?'#271e18':'#382c22';g.fillRect(r()*16|0,r()*16|0,1,1);}return c;})();
 
@@ -183,6 +193,7 @@ const cam={x:0,y:0};
 const P={x:0,y:0,vx:0,vy:0,w:0.7,h:0.95,face:1,ground:false,anim:0};
 const tin={l:false,r:false,j:false,d:false},kin={l:false,r:false,j:false,d:false};
 // cre=クリエイティブ fly=とんでいる brush=ふでの おおきさ tm=じかん(0すすむ 1ひる 2よる)
+let pm='adventure',surv=false,hp=6,food=10,apple=0,inv0=0,hungT=0,healT=0,spawnT=0,ouchT=0,mobs=[],autoDoors=[];
 let cre=false,fly=false,brush=1,tm=1,undo=[];const mem={};
 const aim={dx:1,dy:0};
 const hov={x:0,y:0,on:false,t:0};
@@ -190,7 +201,7 @@ let parts=[];
 const STARS=[];{const r=rng(77);for(let i=0;i<50;i++)STARS.push({x:r(),y:r()*0.6,p:r()});}
 const CLOUDS=[];{const r=rng(31);for(let i=0;i<9;i++)CLOUDS.push({x:r()*W,y:3+r()*7,w:28+(r()*30|0)});}
 
-function defStats(){return{broken:0,ore:0,lamps:0,glass:0,bridge:0,house:0,lampHouse:0,tower:0};}
+function defStats(){return{broken:0,ore:0,lamps:0,glass:0,bridge:0,house:0,lampHouse:0,tower:0,door:0};}
 function defInv(){const o={};o[DIRT]=10;o[PLANK]=10;o[GLASS]=6;o[BRICK]=10;o[LAMP]=3;return o;}
 function get(x,y){if(y<0)return AIR;if(x<0||x>=W||y>=H)return BED;return world[y*W+x];}
 function setT(x,y,id){if(x<0||x>=W||y<0||y>=H)return;world[y*W+x]=id;}
@@ -228,25 +239,26 @@ function gen(sd){
 function genFlat(){gen(1);for(let x=0;x<W;x++)for(let y=0;y<H;y++)world[y*W+x]=y>=H-1?BED:y<40?AIR:y===40?GRASS:y<44?DIRT:STONE;}
 function spawn(){let sx=W>>1;for(let c=W>>1;c<W-12;c++){if(get(c,topY(c))===GRASS){sx=c;break;}}
  P.x=sx+0.15;P.y=topY(sx)-P.h-0.02;P.vx=P.vy=0;camSnap=true;}
-function newWorld(flat){if(flat)genFlat();else gen((Math.random()*1e9)>>>0);undo=[];fly=cre;tm=1;inv=defInv();stats=defStats();done=[];time=DAY*0.02;sel=0;mode=cre?'place':'break';parts=[];computeSurf();spawn();dirty=true;}
+function newWorld(flat){if(flat)genFlat();else gen((Math.random()*1e9)>>>0);undo=[];fly=cre;tm=1;inv=surv?{[PLANK]:6,[LAMP]:2,[DOOR]:1}:defInv();if(!surv&&!cre)inv[DOOR]=1;hp=6;food=10;apple=surv?2:0;mobs=[];autoDoors=[];stats=defStats();done=[];time=DAY*0.02;sel=0;mode=cre?'place':'break';parts=[];computeSurf();spawn();dirty=true;}
 
 // ---------- セーブ ----------
 function getState(){const out=[];for(let i=0;i<world.length;i+=1000)out.push(String.fromCharCode.apply(null,Array.from(world.subarray(i,i+1000),v=>v+48)));
- const ex=cre?{cre:true,fly,tm,sf:Array.from(surf)}:{};
+ const ex=cre?{cre:true,fly,tm,sf:Array.from(surf)}:surv?{hp,food,apple}:{};ex.pm=pm;
  return{...ex,v:1,seed,w:out.join(''),inv:Object.assign({},inv),stats:Object.assign({},stats),done:done.slice(),time,px:P.x,py:P.y,sel,mode};}
 function applyState(s){
  if(!s||typeof s.w!=='string'||s.w.length!==W*H)return false;
  const nw=new Uint8Array(W*H);let lamps=0;
- for(let i=0;i<W*H;i++){const c=s.w.charCodeAt(i)-48;nw[i]=c>=0&&c<=(cre?MAXID:13)?c:0;if(nw[i]===LAMP)lamps++;}
+ for(let i=0;i<W*H;i++){const c=s.w.charCodeAt(i)-48;nw[i]=c>=0&&c<=LAST&&(cre||c<=13||c>=DOOR)?c:0;if(nw[i]===LAMP)lamps++;}
  world=nw;seed=+s.seed||1;
  // もちもの・きろくは 数字だけを とりこむ（こわれた データで マイナスや 文字に ならないように）
- inv={};const si=(s.inv&&typeof s.inv==='object')?s.inv:{};for(let id=1;id<=13;id++){const n=Math.floor(+si[id]);if(n>0)inv[id]=Math.min(999,n);}
+ inv={};const si=(s.inv&&typeof s.inv==='object')?s.inv:{};for(let id=1;id<=LAST;id++){const n=Math.floor(+si[id]);if(n>0)inv[id]=Math.min(999,n);}
  stats=defStats();const ss=(s.stats&&typeof s.stats==='object')?s.stats:{};Object.keys(stats).forEach(k=>{const n=+ss[k];if(isFinite(n)&&n>0)stats[k]=Math.floor(n);});stats.lamps=lamps;
  done=Array.isArray(s.done)?s.done.slice(0,QUESTS.length).map(Boolean):[];time=isFinite(+s.time)?Math.max(0,+s.time):0;sel=clamp(+s.sel|0,0,HOT.length-1);mode=s.mode==='place'||(cre&&s.mode==='paint')?s.mode:'break';
+ const nm=(v,a,b,d)=>isFinite(+v)&&v!==undefined?clamp(+v,a,b):d;hp=nm(s.hp,1,6,6);food=nm(s.food,0,10,10);apple=nm(s.apple,0,99,0)|0;mobs=[];autoDoors=[];P.fy=1e9;inv0=2;
  computeSurf();undo=[];parts=[];fly=cre&&s.fly!==false;tm=[0,1,2].includes(s.tm)?s.tm:1;
  if(cre&&Array.isArray(s.sf)&&s.sf.length===W)for(let x=0;x<W;x++)surf[x]=clamp(+s.sf[x]|0,0,H);P.x=+s.px;P.y=+s.py;P.vx=P.vy=0;
  if(!isFinite(P.x)||!isFinite(P.y)||collides(P.x,P.y))spawn();camSnap=true;return true;}
-function save(){try{localStorage.setItem(cre?CKEY:KEY,JSON.stringify(getState()));}catch(e){}dirty=false;}
+function save(){try{localStorage.setItem(KEYS[pm],JSON.stringify(getState()));}catch(e){}dirty=false;}
 
 // ---------- おと ----------
 let AC=null;
@@ -264,6 +276,10 @@ function sfx(n){if(muted||!AC)return;try{
  else if(n==='no')tone(140,0.14,'square',0.05);
  else if(n==='quest')[523,659,784,1047].forEach((f,i)=>tone(f,0.16,'square',0.05,0,i*0.1));
  else if(n==='craft'){tone(440,0.06,'triangle',0.1);tone(660,0.09,'triangle',0.1,0,0.06);}
+ else if(n==='hurt')tone(260,0.22,'sawtooth',0.06,-180);
+ else if(n==='hit'){nz(0.05,0.2);tone(220,0.08,'square',0.05,120);}
+ else if(n==='eat')[300,360,300].forEach((f,i)=>tone(f,0.05,'triangle',0.12,0,i*0.08));
+ else if(n==='door')tone(180,0.1,'triangle',0.14,60);
  else if(n==='click')tone(620,0.03,'square',0.03);
 }catch(e){}}
 
@@ -295,6 +311,7 @@ function update(dt){
  else if(tin.j||kin.j){if(P.ground){P.vy=-10.8;P.ground=false;sfx('jump');}else if(wet)P.vy=-4.5;}
  const nx=P.x+P.vx*dt;
  if(!collides(nx,P.y))P.x=nx;
+ else if(bumpDoor(nx)){}
  else{if(P.vx>0)P.x=Math.max(P.x,Math.floor(nx+P.w)-P.w-0.001);else if(P.vx<0)P.x=Math.min(P.x,Math.floor(nx)+1+0.001);
   if(P.ground&&!fly&&dir&&!collides(P.x,P.y-1.05)&&!collides(nx,P.y-1.05)){P.vy=-10.8;P.ground=false;}
   // みずの なかで かべに むかって すすむと、2マスまでの きしに よじのぼれる（みずうみから でられなくなるのを ふせぐ）
@@ -303,7 +320,7 @@ function update(dt){
  if(!collides(P.x,ny))P.y=ny;
  else{if(P.vy>0){P.y=Math.max(P.y,Math.floor(ny+P.h)-P.h-0.001);P.ground=true;}else P.y=Math.min(P.y,Math.floor(ny)+1+0.001);P.vy=0;}
  P.x=clamp(P.x,0,W-P.w);if(cre&&P.y<0)P.y=0;if(P.y>H+2)spawn();
- P.anim+=dt;
+ P.anim+=dt;closeDoors();if(surv)survive(dt,wet);
  for(const p of parts){p.vy+=30*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}parts=parts.filter(p=>p.life>0);
  if(!RM)for(const c of CLOUDS){c.x+=dt*0.25;if(c.x>W+4)c.x=-6;}
  const tx=clamp(P.x+P.w/2-VW/2,0,Math.max(0,W-VW)),ty=clamp(P.y-VH*0.55,0,Math.max(0,H-VH));
@@ -314,6 +331,46 @@ function update(dt){
 }
 
 // ---------- ブロック そうさ ----------
+function bumpDoor(nx){let o=false;for(let y=Math.floor(P.y);y<=Math.floor(P.y+P.h-1e-4);y++)for(const x of[Math.floor(nx),Math.floor(nx+P.w-1e-4)])
+  if(get(x,y)===DOOR){setT(x,y,DOORO);autoDoors.push([x,y]);o=true;}
+ if(o){sfx('door');dirty=true;}return o;}
+function closeDoors(){autoDoors=autoDoors.filter(([x,y])=>{if(get(x,y)!==DOORO)return false;if(Math.abs(P.x+P.w/2-x-0.5)<1&&Math.abs(P.y+P.h/2-y-0.5)<1.6)return true;
+ if(mobs.some(m=>m.x<x+1&&m.x+m.w>x&&m.y<y+1&&m.y+m.h>y))return true;setT(x,y,DOOR);sfx('door');dirty=true;return false;});}
+function tapDoor(x,y){const id=get(x,y);if(id!==DOOR&&id!==DOORO)return false;if(id===DOORO&&overlapsP(x,y))return true;setT(x,y,id===DOOR?DOORO:DOOR);autoDoors=autoDoors.filter(d=>d[0]!==x||d[1]!==y);sfx('door');dirty=true;return true;}
+
+// ---------- サバイバル ----------
+const dayK=()=>clamp(Math.sin((time%DAY)/DAY*Math.PI*2)*2.5+0.5,0,1);
+function lightAt(x,y){const i=(y-LY0)*LW+(x-LX0);if(x<LX0||x>=LX0+LW||y<LY0||y>=LY0+LH)return null;return{s:skyA[i]*(0.3+0.7*dayK()),b:blkA[i]};}
+function mcol(x,y,m){for(let ty=Math.floor(y);ty<=Math.floor(y+m.h-1e-4);ty++)for(let tx=Math.floor(x);tx<=Math.floor(x+m.w-1e-4);tx++)if(solid(get(tx,ty)))return true;return false;}
+function hurt(n,from){if(inv0>0||hp<=0)return;hp=Math.max(0,hp-n);inv0=1.5;ouchT=0.2;sfx('hurt');if(from){P.vy=-6;P.kx=from<0?-7:7;}dirty=true;updLife();
+ if(hp<=0){const d=Math.floor(time/DAY)+1;openDlg('やられちゃった…',d+'にちめまで いきのこったよ！ もちものは そのまま。はじめの ばしょから つづけよう。',[{t:'つづける'}]);hp=6;food=Math.max(food,6);mobs=[];inv0=3;spawn();P.fy=1e9;updLife();save();}}
+function eat(){if(!(apple>0)){sfx('no');toast('りんごが ないよ。はっぱを こわすと でるかも');return;}if(food>=10&&hp>=6){toast('おなか いっぱい！');return;}
+ apple--;food=Math.min(10,food+4);hp=Math.min(6,hp+1);sfx('eat');dirty=true;updLife();}
+function updLife(){const L=$('hLife');L.hidden=!surv;$('bEat').hidden=!surv;if(!surv)return;L.textContent='♥'.repeat(Math.ceil(hp))+'♡'.repeat(6-Math.ceil(hp))+' おなか'+Math.ceil(food);$('bEat').textContent='たべる '+apple;}
+function gainApple(n){apple=Math.min(99,apple+n);toast('りんごを てにいれた！');updLife();}
+function hitMob(tx,ty){const m=mobs.find(m=>tx+1>m.x-0.3&&tx<m.x+m.w+0.3&&ty+1>m.y-0.3&&ty<m.y+m.h+0.3);if(!m||!inReach(tx,ty))return false;
+ m.hp--;m.hit=0.2;m.kx=(m.x>P.x?1:-1)*7;m.vy=-5;sfx('hit');if(m.hp<=0){burstC(m.x,m.y,m.t?'#8b45c4':'#5cc46a');mobs=mobs.filter(q=>q!==m);if(Math.random()<0.5)gainApple(1);}return true;}
+function burstC(x,y,c){for(let i=0;i<10;i++)parts.push({x:x+0.4,y:y+0.4,vx:(Math.random()-0.5)*7,vy:-Math.random()*7,life:0.7,c});}
+function survive(dt,wet){
+ if(inv0>0)inv0-=dt;if(ouchT>0)ouchT-=dt;screenEl.classList.toggle('ouch',ouchT>0);
+ if(P.kx){const nx=P.x+P.kx*dt;if(!collides(nx,P.y))P.x=clamp(nx,0,W-P.w);P.kx*=Math.pow(0.01,dt);if(Math.abs(P.kx)<0.5)P.kx=0;}
+ if(P.ground||wet){const d=P.y-P.fy;P.fy=P.y;if(P.ground&&d>6)hurt(d>12?3:d>9?2:1);}else P.fy=Math.min(P.fy,P.y);
+ if((hungT+=dt)>25){hungT=0;if(food>0)food--;else if(hp>1){hp--;ouchT=0.2;sfx('hurt');}if(food===3)toast('おなかが すいてきた。りんごを たべよう');updLife();dirty=true;}
+ if((healT+=dt)>12){healT=0;if(food>=6&&hp<6){hp=Math.min(6,hp+1);updLife();}}
+ if((spawnT+=dt)>2){spawnT=0;if(mobs.length<4)for(let k=0;k<12;k++){const x=Math.floor(P.x)+(Math.random()<0.5?-1:1)*(8+(Math.random()*7|0)),y=Math.floor(P.y)-6+(Math.random()*13|0);
+   if(x<2||x>W-3||get(x,y)!==AIR||get(x,y-1)!==AIR||!solid(get(x,y+1)))continue;const l=lightAt(x,y);if(!l||l.s>5||l.b>4)continue;
+   const t=Math.random()<0.4?1:0;mobs.push({x:x+0.1,y:y+0.05,w:0.8,h:t?0.95:0.7,t,hp:t?3:2,vy:0,kx:0,hit:0,j:0,sun:0});break;}}
+ mobs=mobs.filter(m=>{m.hit-=dt;m.j-=dt;const dx=P.x-m.x,dy=P.y-m.y,far=Math.abs(dx)>22||Math.abs(dy)>16,w=get(Math.floor(m.x+0.4),Math.floor(m.y+0.4))===WATER;
+  const l=lightAt(Math.floor(m.x+0.4),Math.floor(m.y+0.4));m.sun=l&&l.s>9?m.sun+dt:0;if(far)return false;if(m.sun>1.5){burstC(m.x,m.y,'#cfd6e4');return false;}
+  m.f=dx>0?1:-1;const v=(Math.abs(dx)>0.3?m.f:0)*(m.t?2.4:(m.g?0:2.8))+m.kx;m.kx*=Math.pow(0.01,dt);m.vy=Math.min(m.vy+(w?10:32)*dt,w?2:16);
+  const nx=m.x+v*dt;let bl=false;if(!mcol(nx,m.y,m))m.x=nx;else bl=true;if(m.g&&((!m.t&&m.j<=0)||bl)){m.vy=bl?-10:-8;m.j=1.1;}else if(w)m.vy=-2.5;
+  const ny=m.y+m.vy*dt;m.g=false;if(!mcol(m.x,ny,m))m.y=ny;else{if(m.vy>0){m.y=Math.floor(ny+m.h)-m.h-0.001;m.g=true;}m.vy=0;}
+  if(m.x<P.x+P.w&&m.x+m.w>P.x&&m.y<P.y+P.h&&m.y+m.h>P.y)hurt(1,P.x<m.x?-1:1);return true;});
+}
+function drawMobs(ox,oy,eyes){for(const m of mobs){const x=Math.round(m.x*TS-ox),y=Math.round(m.y*TS-oy),h=Math.round(m.h*TS),R=(c,a,b,w,q)=>{ctx.fillStyle=c;ctx.fillRect(x+a,y+b,w,q);};
+ if(!eyes){const c=m.hit>0?'#fff':m.t?'#6a35a0':'#4fb860',d=m.t?'#43206b':'#2f7f42';if(m.t){R(d,1,0,11,h-2);R(c,2,1,9,h-4);R(d,2,h-2,3,2);R(d,8,h-2,3,2);R(d,0,6,2,5);R(d,11,6,2,5);}else{R(d,0,3,13,h-3);R(d,1,1,11,2);R(c,1,2,11,h-3);R('#a6eab0',2,3,3,1);}}
+ else{const a=m.f>0?4:2;R(m.t?'#ff5a5a':'#fff',a,4,2,2);R(m.t?'#ff5a5a':'#fff',a+5,4,2,2);if(!m.t){R('#16301c',a+1,4,1,2);R('#16301c',a+6,4,1,2);}}}}
+
 function inReach(tx,ty){if(cre)return true;const dx=tx+0.5-(P.x+P.w/2),dy=ty+0.5-(P.y+P.h/2);return dx*dx+dy*dy<=REACH*REACH;}
 function overlapsP(tx,ty){return tx<P.x+P.w&&tx+1>P.x&&ty<P.y+P.h&&ty+1>P.y;}
 function burst(tx,ty,id){for(let i=0;i<7;i++)parts.push({x:tx+0.5,y:ty+0.5,vx:(Math.random()-0.5)*6,vy:-Math.random()*7,life:0.5+Math.random()*0.3,c:COL[id]});}
@@ -340,6 +397,8 @@ function actC(tx,ty,m,tap){
 function doUndo(){const g=undo.pop();if(!g)return;for(let i=g.length-1;i>=0;i--)world[g[i][0]]=g[i][1];
  while(P.y>0&&collides(P.x,P.y))P.y-=0.5;if(P.y<0)P.y=0;if(collides(P.x,P.y))spawn();sfx('click');dirty=true;updTools();}
 function act(tx,ty,m,tap){
+ if(surv&&tap&&hitMob(tx,ty))return;
+ if(m==='place'&&tap&&inReach(tx,ty)&&tapDoor(tx,ty))return;
  if(cre){if(tx>=0&&tx<W&&ty>=0&&ty<H)actC(tx,ty,m,tap);return;}
  if(tx<0||tx>=W||ty<0||ty>=H)return;
  if(!inReach(tx,ty)){sfx('no');if(tap)hint('とおすぎるよ。ポコの ちかくを タップしてね');return;}
@@ -348,14 +407,14 @@ function act(tx,ty,m,tap){
   if(id===AIR||id===WATER||id===BED){if(id===BED)toast('かたいいわは こわせないよ');else if(tap)hint('いまは「こわす」だよ。おくときは したの ボタンで きりかえてね');return;}
   setT(tx,ty,AIR);const d=DROP[id];if(d)inv[d]=Math.min(999,(inv[d]||0)+DROPN[id]);
   stats.broken++;if(id===ORE)stats.ore++;if(id===LAMP)stats.lamps=Math.max(0,stats.lamps-1);
-  burst(tx,ty,id);sfx('break');
+  burst(tx,ty,id);sfx('break');if(surv&&id===LEAF&&Math.random()<0.2)gainApple(1);
  }else{
   const s=HOT[sel];
   if(!(inv[s]>0)){sfx('no');if(tap)toast(NAME[s]+'が もう ないよ');return;}
   if(id!==AIR&&id!==WATER){if(tap){sfx('no');hint('いまは「おく」だよ。こわすときは したの ボタンで きりかえてね');}return;}
   if(overlapsP(tx,ty)){if(tap){sfx('no');hint('ポコが いる ところには おけないよ');}return;}
   setT(tx,ty,s);inv[s]--;
-  if(s===LAMP)stats.lamps++;if(s===GLASS)stats.glass++;
+  if(s===LAMP)stats.lamps++;if(s===GLASS)stats.glass++;if(s===DOOR)stats.door++;
   checkBridge(tx,ty);if(ty<=9)stats.tower=1;
   sfx('place');
  }
@@ -383,6 +442,7 @@ const QUESTS=[
  {t:'かべと やねで かこんだ いえに はいろう',h:'いた・レンガ・ガラス・ランプで ポコの よこと うえを すきまなく ふさいでね',p:()=>[stats.house,1],r:[ORE,4]},
  {t:'ランプが 3つある いえを つくろう',h:'いえの かべや やねに ランプを 3つ うめこもう',p:()=>[stats.lampHouse,1],r:[GLASS,10]},
  {t:'くもに とどく たかい とうを たてよう',h:'くもの たかさまで ブロックを つみあげよう',p:()=>[stats.tower,1],r:[LAMP,5]},
+ {t:'ドアを つくって おいてみよう',h:'「つくる」で いた 3こから つくれるよ。ぶつかると ひらくよ',p:()=>[stats.door,1],r:[LAMP,2]},
 ];
 function checkQuests(){if(cre)return;let any=false;
  QUESTS.forEach((q,i)=>{if(done[i])return;const v=q.p();if(v[0]>=v[1]){done[i]=true;const id=q.r[0];inv[id]=(inv[id]||0)+q.r[1];
@@ -407,17 +467,22 @@ function toggleMode(){mode=mode==='break'?'place':cre&&mode==='place'?'paint':'b
 // ---------- クリエイティブ ----------
 function updTools(){['bFly','bBrush','bTime','bUndo'].forEach(i=>{$(i).hidden=!cre;});$('bCraft').hidden=$('qBtn').hidden=cre;$('bD').hidden=!fly;
  $('bFly').textContent=fly?'あるく':'とぶ';$('bJ').textContent=fly?'うえ':'ジャンプ';$('bBrush').textContent='ふで '+brush+'×'+brush;
- $('bTime').textContent=['じかん すすむ','ずっと ひる','ずっと よる'][tm];$('bUndo').disabled=!undo.length;$('bPlay').textContent=cre?'ぼうけんへ':'クリエイティブ';}
+ $('bTime').textContent=['じかん すすむ','ずっと ひる','ずっと よる'][tm];$('bUndo').disabled=!undo.length;updLife();}
 function refresh(){HOT=cre?HOTC:HOTS;sel=clamp(sel,0,HOT.length-1);tin.d=kin.d=tin.j=kin.j=false;buildHot();updMode();updTools();if(!cre)updQuest();camSnap=true;}
 function toggleFly(){fly=!fly;P.vy=0;tin.j=tin.d=kin.j=kin.d=false;updTools();dirty=true;sfx('click');toast(fly?'そらを とべるよ。「うえ」「した」で うごこう':'じめんを あるくよ');}
 function load(k){try{const raw=localStorage.getItem(k);return!!raw&&applyState(JSON.parse(raw));}catch(e){return false;}}
-function setPlay(c){cre=c;HOT=c?HOTC:HOTS;try{localStorage.setItem(PKEY,c?'creative':'adventure');}catch(e){}}
-function switchPlay(){save();mem[cre]=getState();setPlay(!cre);
- const ok=(mem[cre]&&applyState(mem[cre]))||load(cre?CKEY:KEY);if(!ok)newWorld();save();refresh();sfx('craft');
- if(ok)toast(cre?'クリエイティブモード！':'ぼうけんモード！');else if(cre)openIslands(true);}
+function setPlay(m){pm=KEYS[m]?m:'adventure';cre=pm==='creative';surv=pm==='survival';HOT=cre?HOTC:HOTS;mobs=[];autoDoors=[];screenEl.classList.remove('ouch');}
+const MODES=[['adventure','ぼうけん','おだいを クリアしながら しまで あそぶ'],['survival','サバイバル','よるの モンスターから みを まもって いきのこる'],['creative','クリエイティブ','ブロック つかいほうだい。そらも とべる']];
+function openModes(){const box=document.createElement('div'),add=(t,d,f)=>{const b=document.createElement('button'),m=document.createElement('small');b.className='dbtn big';b.textContent=t;m.textContent=d;b.appendChild(m);b.addEventListener('click',()=>{closeDlg();f();});box.appendChild(b);};
+ MODES.forEach(([k,t,d])=>add(t+(k===pm?'（いま ここ）':''),d,()=>{if(k!==pm)switchPlay(k);}));
+ add('3Dの ブロックじま','じぶんの めで みる、りったいの しまへ いく',()=>{save();location.href='3d/';});openDlg('どの モードで あそぶ？',box);}
+function switchPlay(to){save();mem[pm]=getState();setPlay(to);try{localStorage.setItem(PKEY,pm);}catch(e){}
+ const ok=(mem[pm]&&applyState(mem[pm]))||load(KEYS[pm]);if(!ok)newWorld();save();refresh();sfx('craft');
+ if(!ok&&cre)openIslands(true);else if(!ok&&surv)openDlg('サバイバルモード','よるや くらい ところには モンスターが でるよ。タップで たたかえる。ひるの うちに いえを たてて、ドアと ランプで みを まもろう。はっぱを こわすと りんごが でることが あるよ。',[{t:'はじめる'}]);
+ else toast(MODES.find(m=>m[0]===pm)[1]+'モード！');}
 function openIslands(first){const go=f=>()=>{f();save();refresh();toast('ブロック つかいほうだい！ じゆうに つくろう');};
  const a=[{t:'しぜんの しま',f:go(()=>{if(!first)newWorld();})},{t:'たいらな しま',f:go(()=>newWorld(true))},
-  {t:'ぼうけんの しまを コピー',f:go(()=>{const m=mem[false];if(m?applyState(m):load(KEY)){fly=true;tm=1;mode='place';sel=0;}else newWorld();})}];
+  {t:'ぼうけんの しまを コピー',f:go(()=>{const m=mem.adventure;if(m?applyState(m):load(KEY)){fly=true;tm=1;mode='place';sel=0;}else newWorld();})}];
  if(!first)a.unshift({t:'やめる'});
  openDlg(first?'どの しまで つくる？':'クリエイティブの しまを つくりなおす？',first?'ブロックは つかいほうだい。そらも とべるよ。ぼうけんの しまは そのまま のこるから あんしんしてね。':'いまの クリエイティブの しまは きえるよ。ぼうけんの しまは きえないよ。',a);}
 function respawn(){spawn();P.vx=P.vy=0;dirty=true;sfx('jump');toast('はじめの ばしょに もどったよ');}
@@ -430,7 +495,7 @@ function openDlg(title,body,acts){dT.textContent=title;dB.innerHTML='';
  ov.classList.add('show');dlgOpen=true;tin.l=tin.r=tin.j=tin.d=kin.l=kin.r=kin.j=kin.d=false;
  setTimeout(()=>{const f=dA.querySelector('button');if(f)f.focus();},0);}
 function closeDlg(){ov.classList.remove('show');dlgOpen=false;}
-const RECIPES=[{i:[[SAND,2]],o:[GLASS,1]},{i:[[STONE,1],[DIRT,1]],o:[BRICK,2]},{i:[[ORE,1],[PLANK,1]],o:[LAMP,1]},{i:[[DIRT,2]],o:[SAND,1]}];
+const RECIPES=[{i:[[SAND,2]],o:[GLASS,1]},{i:[[STONE,1],[DIRT,1]],o:[BRICK,2]},{i:[[ORE,1],[PLANK,1]],o:[LAMP,1]},{i:[[DIRT,2]],o:[SAND,1]},{i:[[PLANK,3]],o:[DOOR,1]}];
 function openCraft(){const box=document.createElement('div');
  const p=document.createElement('p');p.textContent='あつめた ブロックで あたらしい ブロックを つくれるよ。（き を こわすと いた が でるよ）';box.appendChild(p);
  RECIPES.forEach(rc=>{const row=document.createElement('div');row.className='row';
@@ -477,13 +542,15 @@ function render(){
   ctx.drawImage(TEX[id],dx,dy);}
  for(const p of parts){ctx.fillStyle=p.c;ctx.fillRect(Math.round(p.x*TS-ox)-1,Math.round(p.y*TS-oy)-1,3,3);}
  const fr=!P.ground?1:(Math.abs(P.vx)>0.1?Math.floor(P.anim*8)%2:0);
- ctx.drawImage(SPR[fr][P.face>0?0:1],Math.round((P.x+P.w/2)*TS-6-ox),Math.round((P.y+P.h)*TS-16-oy));
+ drawMobs(ox,oy,false);
+ if(!(surv&&inv0>0&&Math.floor(now*12)%2))ctx.drawImage(SPR[fr][P.face>0?0:1],Math.round((P.x+P.w/2)*TS-6-ox),Math.round((P.y+P.h)*TS-16-oy));
  const glows=[];
  for(let y=Math.max(0,y0);y<=y1;y++)for(let x=Math.max(0,x0);x<=x1;x++){const id=world[y*W+x],i=(y-LY0)*LW+(x-LX0),sv=skyA[i];
   if(id===LAMP||id===ORE)glows.push([x,y,id,1-sv/15*dayF]);
   if(id===AIR&&sv>=15&&y<=surf[x])continue;
   const L=Math.max(0.03,Math.max(sv*dayF,blkA[i])/15),a=(1-L)*0.93;if(a<0.03)continue;
   ctx.fillStyle='rgba(5,8,24,'+a.toFixed(2)+')';ctx.fillRect(x*TS-ox,y*TS-oy,TS,TS);}
+ drawMobs(ox,oy,true);
  ctx.globalCompositeOperation='lighter';
  for(const g of glows){const amb=g[3];if(amb<0.15)continue;const cx=g[0]*TS-ox+8,cy=g[1]*TS-oy+8,R=g[2]===LAMP?44:22;
   const rg=ctx.createRadialGradient(cx,cy,2,cx,cy,R);rg.addColorStop(0,g[2]===LAMP?'rgba(255,200,100,'+(0.35*amb).toFixed(2)+')':'rgba(90,240,230,'+(0.3*amb).toFixed(2)+')');
@@ -492,7 +559,7 @@ function render(){
  let tx=null,ty=null;
  if(lastInput==='key'){tx=Math.floor(P.x+P.w/2)+aim.dx;ty=Math.floor(P.y+P.h/2)+aim.dy;}else if(hov.on||hov.t>0){tx=hov.x;ty=hov.y;}
  if(tx!==null){ctx.lineWidth=1;ctx.strokeStyle=!inReach(tx,ty)?'rgba(255,90,90,.85)':mode==='break'?'#ffe07a':mode==='paint'?'#d9b8ff':'#9ff0a5';const b=cre?brush:1,o=(b-1)/2;ctx.strokeRect((tx-o)*TS-ox+0.5,(ty-o)*TS-oy+0.5,TS*b-1,TS*b-1);}
- const lbl=k>0.7?'ひる':k<0.3?'よる':(ph<0.25||ph>0.75?'あさ':'ゆうがた');if(hTime.textContent!==lbl)hTime.textContent=lbl;
+ const lbl=k>0.7?'ひる':k<0.3?'よる':(ph<0.25||ph>0.75?'あさ':'ゆうがた');const lb=surv?Math.floor(time/DAY)+1+'にちめ '+lbl:lbl;if(hTime.textContent!==lb)hTime.textContent=lb;
 }
 function frame(ts){now=ts/1000;const dt=lastTs?Math.min(0.033,(ts-lastTs)/1000):0;lastTs=ts;if(!dlgOpen)update(dt);render();requestAnimationFrame(frame);}
 
@@ -515,7 +582,7 @@ function bindInput(){
   const off=()=>{tin[key]=false;btn.classList.remove('on');};
   btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(n=>btn.addEventListener(n,off));btn.addEventListener('contextmenu',e=>e.preventDefault());};
  hold($('bL'),'l');hold($('bR'),'r');hold($('bJ'),'j');hold($('bD'),'d');
- $('bPlay').addEventListener('click',switchPlay);$('bFly').addEventListener('click',toggleFly);$('bUndo').addEventListener('click',doUndo);
+ $('bPlay').addEventListener('click',openModes);$('bEat').addEventListener('click',eat);$('bFly').addEventListener('click',toggleFly);$('bUndo').addEventListener('click',doUndo);
  $('bBrush').addEventListener('click',()=>{brush=brush===1?3:brush===3?5:1;updTools();sfx('click');});
  $('bTime').addEventListener('click',()=>{tm=(tm+1)%3;updTools();dirty=true;sfx('click');});
  bMode.addEventListener('click',toggleMode);
@@ -531,7 +598,7 @@ function bindInput(){
   else if(cre&&(k==='ArrowDown'||k==='s'))kin.d=down;
   else if(cre&&down&&!e.repeat&&k==='g')toggleFly();
   else if(cre&&down&&k==='z')doUndo();
-  else if(down&&!e.repeat&&k>='1'&&k<='8')selSlot(+k-1);
+  else if(down&&!e.repeat&&k>='1'&&k<='9')selSlot(+k-1);
   else if(down&&!e.repeat&&k==='q')selSlot((sel+HOT.length-1)%HOT.length);
   else if(down&&!e.repeat&&k==='e')selSlot((sel+1)%HOT.length);
   else if(down&&!e.repeat&&k==='f')toggleMode();
@@ -547,10 +614,10 @@ function bindInput(){
 
 function start(data){
  if(started)return;started=true;
- let ok=false,pm=null;try{pm=localStorage.getItem(PKEY);}catch(e){}
- const live=data&&typeof data==='object'&&data.w;cre=live?!!data.cre:pm==='creative';HOT=cre?HOTC:HOTS;
+ let ok=false,last=null;try{last=localStorage.getItem(PKEY);}catch(e){}
+ const live=data&&typeof data==='object'&&data.w;setPlay(live?data.pm||(data.cre?'creative':'adventure'):last);
  if(live)ok=applyState(data);
- if(!ok)ok=load(cre?CKEY:KEY);
+ if(!ok)ok=load(KEYS[pm]);
  if(!ok)newWorld();
  try{muted=localStorage.getItem(MKEY)==='1';}catch(e){muted=false;}
  refresh();updMute();bindInput();resize();checkQuests();
