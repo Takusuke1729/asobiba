@@ -475,7 +475,7 @@ function setPlay(m){pm=KEYS[m]?m:'adventure';cre=pm==='creative';surv=pm==='surv
 const MODES=[['adventure','ぼうけん','おだいを クリアしながら しまで あそぶ'],['survival','サバイバル','よるの モンスターから みを まもって いきのこる'],['creative','クリエイティブ','ブロック つかいほうだい。そらも とべる']];
 function openModes(){const box=document.createElement('div'),add=(t,d,f)=>{const b=document.createElement('button'),m=document.createElement('small');b.className='dbtn big';b.textContent=t;m.textContent=d;b.appendChild(m);b.addEventListener('click',()=>{closeDlg();f();});box.appendChild(b);};
  MODES.forEach(([k,t,d])=>add(t+(k===pm?'（いま ここ）':''),d,()=>{if(k!==pm)switchPlay(k);}));
- add('3Dの ブロックじま','じぶんの めで みる、りったいの しまへ いく',()=>{save();location.href='3d/';});openDlg('どの モードで あそぶ？',box);}
+ add('3Dの ブロックじま','りったいの しまへ いく。ともだちとも あそべる',()=>{save();location.href='3d/';});openDlg('どの モードで あそぶ？',box);}
 function switchPlay(to){save();mem[pm]=getState();setPlay(to);try{localStorage.setItem(PKEY,pm);}catch(e){}
  const ok=(mem[pm]&&applyState(mem[pm]))||load(KEYS[pm]);if(!ok)newWorld();save();refresh();sfx('craft');
  if(!ok&&cre)openIslands(true);else if(!ok&&surv)openDlg('サバイバルモード','よるや くらい ところには モンスターが でるよ。タップで たたかえる。ひるの うちに いえを たてて、ドアと ランプで みを まもろう。はっぱを こわすと りんごが でることが あるよ。',[{t:'はじめる'}]);
