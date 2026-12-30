@@ -40,6 +40,9 @@ button:disabled{opacity:.35}
 .row>button:nth-child(-n+3):nth-last-child(n+3),.row>button:nth-child(n+2):nth-last-child(-n+2){padding-inline:6px}#ac:has(:nth-child(3)) button{font-size:15px;line-height:1.2}
 .pk{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.pk button{font:400 20px/1 "Dela Gothic One",sans-serif;min-height:48px;min-width:0;padding:3px 0}.pk small{display:block;font:800 10px/1.1 "M PLUS Rounded 1c",sans-serif;margin-top:3px;min-height:13px}.pk .on{background:#ffc21f;color:#241600}
 #hp span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#st{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 64px);left:0;right:0;display:flex;gap:6px;overflow-x:auto;padding:4px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));scrollbar-width:none}
+#st button{flex:0 0 44px;min-width:44px;min-height:44px;padding:0;font:400 21px/1 "Dela Gothic One",sans-serif;clip-path:none;border-radius:8px}#st .q{background:#05070d;color:#7f93b8;border:2px dashed #4a5d86}#st .nx{border:2px solid #ffc21f;color:#ffc21f}#st .on{outline:3px solid #fff;outline-offset:-1px}#st button:first-child{margin-left:auto}#st button:last-child{margin-right:auto}
+@media(max-height:460px){#st{right:48%}}
 #cut{position:fixed;left:0;right:0;top:32%;text-align:center;font:400 clamp(30px,10vw,72px)/1.1 "Dela Gothic One",sans-serif;pointer-events:none;opacity:0;text-shadow:0 0 18px var(--c),0 4px 0 #0008}
 #cut.go2{animation:cut 1.15s cubic-bezier(.1,.9,.3,1)}
 @keyframes cut{0%{opacity:0;transform:translateX(-40%) skewX(-14deg) scale(1.5)}18%,70%{opacity:1;transform:skewX(-10deg)}100%{opacity:0;transform:translateX(30%) skewX(-14deg)}}
@@ -53,7 +56,7 @@ button:disabled{opacity:.35}
 <canvas id="cv" aria-label="メカもじビーストの がめん"></canvas><div id="fl"></div>
 <div class="bar" id="top"><button id="bk" hidden>もどる</button><button id="pv" aria-label="まえの メカ">◀</button><div id="nm"><b></b><span></span></div><button id="nx" aria-label="つぎの メカ">▶</button><button id="snd">おと</button></div>
 <div id="hp" hidden><div><span></span><i><u></u></i></div><div><span></span><i><u></u></i></div></div>
-<div id="rg" hidden><i></i></div><div id="mb" hidden><u></u></div><div id="cut" role="status"></div>
+<div id="rg" hidden><i></i></div><div id="mb" hidden><u></u></div><div id="st" aria-label="メカの いちらん"></div><div id="cut" role="status"></div>
 <div id="ui"><div id="msg"></div><div id="rd" hidden></div><input type="range" id="sl" min="0" max="2" step="0.005" value="0" aria-label="ゆびで へんけい"><div class="row" id="fm"></div><div class="row" id="ac"></div></div>
 <script src="three.min.js"></script>
 <script>
@@ -276,14 +279,22 @@ const KEY='mechamoji_v1';let sv={open:2,win:0,cur:0,bw:0,team:[]};try{const q=JS
 const FN=['もじ','ビースト','ロボ'],ICON=['まもり','はやさ','ちから'];let hero=null,foe=null,scr='base',uy=0,vy=0,T=0,B=null,camK=0;
 const say=t=>$('msg').textContent=t,cut=t=>{const e=$('cut');e.textContent=t;e.style.fontSize=t.length>8?`min(72px,${Math.floor(92/t.length)}vw)`:'';e.classList.remove('go2');void e.offsetWidth;e.classList.add('go2');};
 const theme=()=>document.documentElement.style.setProperty('--c',hero.m.c==='#eef1f6'?'#ffd23a':hero.m.c);
-function pick(i){FN[2]='ロボ';sv.cur=i;save();kill(hero);hero=make(i);S.add(hero.G);uy=0;const m=M[i];theme();ring.material.color.set(m.g);head();sync();if(scr==='base'&&$('fm').children[2]?.lastChild)$('fm').children[2].lastChild.textContent=RT[i];}
-function head(){const m=M[sv.cur];$('nm').firstChild.textContent=scr==='base'?m.n:'バトル';if(hero?.mem&&scr==='base'){$('nm').firstChild.textContent=hero.m.n;$('nm').lastChild.textContent=[...hero.m.kk].join('＋')+'　'+hero.L.length+'たい がったい';return;}$('nm').lastChild.textContent=scr==='base'?m.k+'（'+m.y+'）　'+(sv.cur+1)+'／'+sv.open+(sv.open<M.length?'':'　ぜんぶ！'):'';}
+function pick(i){FN[2]='ロボ';sv.cur=vw=i;strip();save();kill(hero);hero=make(i);S.add(hero.G);uy=0;const m=M[i];theme();ring.material.color.set(m.g);head();sync();if(scr==='base'&&$('fm').children[2]?.lastChild)$('fm').children[2].lastChild.textContent=RT[i];}
+function head(){const m=M[sv.cur];$('nm').firstChild.textContent=scr==='base'?m.n:'バトル';if(hero?.mem&&scr==='base'){$('nm').firstChild.textContent=hero.m.n;$('nm').lastChild.textContent=[...hero.m.kk].join('＋')+'　'+hero.L.length+'たい がったい';return;}$('nm').lastChild.textContent=scr==='base'?m.k+'（'+m.y+'）　'+'なかま '+sv.open+'／'+M.length:'';}
 function sync(){[...$('fm').children].forEach((b,i)=>b.classList.toggle('on',scr==='base'?hero.to===i:B&&B.f===i));}
 function go(o,f,sp){return new Promise(r=>{o.on?.();o.to=f;o.sp=sp;o.on=r;whoosh();if(Math.abs(o.v-f)<.001){o.on=null;r();}});}
 function base(){scr='base';B=null;kill(foe);foe=null;$('hp').hidden=$('bk').hidden=$('rd').hidden=$('rg').hidden=$('mb').hidden=true;hot=null;if(hero)theme();$('pv').hidden=$('nx').hidden=$('sl').hidden=false;clearFx();FN[2]=hero?.mem?'がったい':'ロボ';if(hero?.mem){$('bk').hidden=false;$('pv').hidden=$('nx').hidden=true;}if(hero){hero.G.position.set(0,0,0);hero.hit=0;hero.dead=0;}
  $('fm').innerHTML=FN.map((n,i)=>`<button class="f">${n}<small>${['かんじの すがた','けものの すがた',hero?.mem?'きょだい ロボ':RT[sv.cur]][i]}</small></button>`).join('');[...$('fm').children].forEach((b,i)=>b.onclick=async()=>{if(hero.to===i&&hero.v===i)return;const h=hero;say('');go(h,i,.72).then(()=>{if(hero!==h||h.v!==i||scr!=='base')return;lock();shake=.5;spark(0,.4,0,40,9);flash(.35);cut(h.mem?[h.m.kk,'しゅうごう！',h.m.n][i]:i===0?h.m.k:i===1?h.m.n:RT[h.i]+'ロボ！');say('なぞると まわせるよ');});sync();});
  $('ac').innerHTML='<button class="sp">ひっさつわざ</button>'+(hero?.mem?'<button>メンバー</button><button class="go">ボスバトル</button>':'<button style="background:#19b36b;color:#04140c">がったい</button><button class="go">バトル！</button>');{const[a,b,c]=$('ac').children;a.onclick=demo;b.onclick=team;c.onclick=battle;}say('ボタンか つまみで へんけい！');if(hero){head();sync();}}
-$('pv').onclick=()=>pick((sv.cur+sv.open-1)%sv.open);$('nx').onclick=()=>pick((sv.cur+1)%sv.open);$('bk').onclick=()=>{if(scr==='fight')home();else{pick(sv.cur);base();}};
+// いちらん：まだの かんじは「？」。えらぶと かげだけ みえる
+let vw=0;const seeM=i=>{clank();if(i<sv.open){pick(i);base();}else peek(i);};
+function strip(){const L=$('st');if(L.childElementCount!==M.length||L.dataset.n!=sv.open){L.dataset.n=sv.open;L.textContent='';M.forEach((m,i)=>{const b=document.createElement('button'),h=i<sv.open;b.textContent=h?m.k:'？';b.setAttribute('aria-label',h?m.y:'まだ ひみつの かんじ');if(!h)b.className='q'+(i===sv.open?' nx':'');b.onclick=()=>seeM(i);L.append(b);});}
+ [...L.children].forEach((b,i)=>b.classList.toggle('on',i===vw));const b=L.children[vw];L.scrollTo({left:b.offsetLeft-L.clientWidth/2+22,behavior:'smooth'});}
+function peek(i){clearFx();vw=i;kill(hero);hero=make(i);S.add(hero.G);hero.v=hero.to=1;set(hero,1,true);uy=0;const bk=new T3.MeshBasicMaterial({color:'#010205',fog:false});hero.G.traverse(q=>{if(q.isSprite)q.visible=false;else if(q.isMesh){q.material=bk;q.castShadow=false;}});
+ const g=orb('#6fa8ff',21);g.material.opacity=.95;g.material.fog=false;g.position.set(0,5,-7);const g2=orb('#cfe2ff',13);g2.material.fog=false;g2.position.set(0,5,-6.5);const q=prop(new T3.PlaneGeometry(4.6,4.6),new T3.MeshBasicMaterial({map:decal('？','#ffd23a'),transparent:true,depthTest:false,depthWrite:false,fog:false}));q.renderOrder=9;q.position.set(0,5,6);ring.material.color.set('#6fa8ff');
+ $('nm').firstChild.textContent='？？？';$('nm').lastChild.textContent='まだ ひみつ　なかま '+sv.open+'／'+M.length;$('sl').hidden=true;$('fm').innerHTML='';const n=i-sv.open;
+ if(n===0){say('つぎに であう かげだ！ バトルに かつと しょうたいが わかるぞ');$('ac').innerHTML='<button class="go">この かげと バトル！</button>';$('ac').firstChild.onclick=()=>{pick(sv.cur);base();battle();};}else{say('まだ ひみつの メカ…');$('ac').innerHTML='<button disabled></button>';$('ac').firstChild.textContent='あと '+n+'たい なかまに すると であえる';}strip();}
+$('pv').onclick=()=>seeM((vw+M.length-1)%M.length);$('nx').onclick=()=>seeM((vw+1)%M.length);$('bk').onclick=()=>{if(scr==='fight')home();else{pick(sv.cur);base();}};
 function home(n=sv.cur){if(hero.mem)base();else{base();pick(n);}}$('snd').onclick=()=>{snd=!snd;$('snd').textContent=snd?'おと':'おとなし';};
 $('sl').oninput=e=>{hero.on=null;const v=+e.target.value;hero.to=v;set(hero,v);sync();};
 $('sl').onchange=e=>{const v=Math.round(+e.target.value);go(hero,v,.8).then(()=>{lock();shake=.3;});sync();};
@@ -508,7 +519,7 @@ function frame(ms){const t=ms/1000,raw=t-last,dt=Math.min(.05,raw);last=t;T=t;if
  stepFx(dt);anim(hero,dt,scr==='fight'?-1:0);if(foe)anim(foe,dt,1);if(scr==='base'&&document.activeElement!==$('sl'))$('sl').value=hero.v;else if(scr==='base'&&hero.on)$('sl').value=hero.v;
  if(act){const a=act;a.t+=dt;const k=Math.min(1,a.t/a.d);a.fn(k,a.t,dt);if(k>=1&&act===a){act=null;a.r();}}
  for(let i=0;i<PN;i++){const p=pv[i];if(p.l<=0)continue;p.l-=dt;p.y-=grav*dt;pp[i*3]+=p.x*dt;pp[i*3+1]+=p.y*dt;pp[i*3+2]+=p.z*dt;if(pp[i*3+1]<.05){pp[i*3+1]=.05;p.y*=-.4;}if(p.l<=0)pp[i*3+1]=-99;}pg.attributes.position.needsUpdate=true;
- ring.visible=scr==='base';ring.scale.setScalar(1+Math.sin(T*2)*.015);
+ ring.visible=scr==='base';$('st').hidden=scr!=='base'||!!hero.mem;ring.scale.setScalar(1+Math.sin(T*2)*.015);
  const as=innerWidth/innerHeight,F=scr==='fight',need=F?(as<1?17.5:24):15.5,hf=Math.tan(C.fov*Math.PI/360),wide=innerHeight<=460,h=F?16:19+(hero.mem?0:2.6*cl(hero.v-1)),D=Math.max(need/(2*hf*Math.max(.3,as*(wide?.55:1))),h/(2*hf*(wide?.95:.92)));camK=camK?lp(camK,D,1-Math.pow(.001,dt)):D;shake=Math.max(0,shake-dt*2);const q=shake*shake*.5;
  for(const k in cam)cam[k]=lp(cam[k],cam1[k],1-Math.pow(.004,dt));BG.lerp(BG1,1-Math.pow(.01,dt));S.background.copy(BG);S.fog.color.copy(BG);
  C.position.set(cam.x+(Math.random()-.5)*q,5.6+camK*.13+(Math.random()-.5)*q,camK*cam.z);C.lookAt(cam.x,(F?3.9:(wide?4.8:4))+cam.y,0);if(wide)C.setViewOffset(innerWidth,innerHeight,innerWidth*.24,0,innerWidth,innerHeight);else C.clearViewOffset();S.fog.near=camK+6;S.fog.far=camK+52;R.render(S,C);requestAnimationFrame(frame);}
