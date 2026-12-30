@@ -61,39 +61,41 @@ input[type=text],textarea{width:100%;border:0;border-radius:12px;background:var(
 details{margin-top:24px}summary{cursor:pointer;font-weight:800;min-height:44px}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 main{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}
-header{margin:0;flex:none}.tabs{margin:0;flex:none}.set{flex:none;padding:8px;border-radius:18px;box-shadow:0 5px 0 var(--yd)}
-.hud{padding:0 4px 6px;font-size:14px;line-height:1.3}
-.nav{gap:6px;padding-top:8px}.nav button{padding:4px 8px;flex:none}#map{flex:1;height:44px;border-radius:8px;cursor:ew-resize}
+header{margin:0;flex:none;height:48px}.tabs{margin:0;flex:none;height:40px}.tabs button{min-height:0;height:40px}.set{flex:none;padding:8px;border-radius:18px;box-shadow:0 5px 0 var(--yd)}
+.hud{flex:none;height:40px;align-items:center;background:var(--ink);border-radius:12px;padding:0 14px;font-size:15px}
+.nav{gap:6px;padding:0;flex:none;height:44px}#map{box-shadow:0 0 0 2px var(--ink)}.nav button{padding:4px 8px;flex:none}#map{flex:1;height:44px;border-radius:8px;cursor:ew-resize}
 #make{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 3px 12px;margin-inline:-3px}
-#play{flex:none}.pad{margin-top:10px}.msg{inset:34px 8px 8px}
+#play{flex:none}.pad{margin-top:6px}.msg{inset:8px}
 #px{max-width:min(100%,46vh);display:block;margin-inline:auto}
 #tools button:nth-child(1){background:#d9f0ff}#tools button:nth-child(2){background:#ffe3ec}#tools button[aria-pressed=true]{background:var(--ink)}
-#cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}#cats button{min-height:36px;padding:2px 4px;font-size:14px}#here{background:#fff3c4}body:not(.edit) #here{display:none}
+#cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}#cats button{min-height:36px;padding:2px 0;font-size:clamp(11px,3.6vw,14px);white-space:nowrap}#here{background:#fff3c4}body:not(.edit) #here{display:none}
 .ok{font-size:13px;font-weight:800;color:#0c6b3a}
 @media(max-width:600px){.edit h1{display:none}.edit header{justify-content:flex-end}.edit #snd{margin-right:auto}}
 #toast{position:fixed;left:50%;top:max(54px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:90%;background:var(--ink);color:#fff;border:3px solid #fff;border-radius:12px;padding:8px 14px;font-weight:800;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}#toast.show{opacity:1}
-@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.go{padding:10px 16px}h1{font-size:clamp(17px,5vw,24px);white-space:nowrap}header{gap:8px}.tabs{gap:6px}.hud{font-size:13px}.tabs button{min-height:40px}}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.go{padding:10px 16px}h1{font-size:clamp(17px,5vw,24px);white-space:nowrap}header{gap:8px}.tabs{gap:6px}}
 @media(max-width:350px){h1{display:none}header{justify-content:flex-end}}
 @media(max-width:600px),(max-height:620px){#tools{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}#tools button{font-size:0;padding:4px 0;border-radius:10px;min-height:46px}#tools canvas{width:36px;height:36px;margin:auto}.row{margin-block:10px}}
+@media(max-height:740px) and (max-width:600px),(max-height:500px){#tools{display:flex;overflow-x:auto;scrollbar-width:none;padding-bottom:5px}#tools button{flex:0 0 46px}#cats{margin-bottom:6px}#cats button{min-height:34px}#play p{display:none}}
 @media(max-height:500px) and (orientation:landscape){
- main{gap:6px;max-width:none}h1{display:none}header{justify-content:flex-end}.tabs button,header button{min-height:38px;padding-block:4px}.go{font-size:17px}
- .edit main{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 252px;column-gap:10px}
- .edit header{grid-area:1/2}.edit .tabs{grid-area:2/2}.edit .set{grid-area:1/1/4/2;align-self:start}.edit #make{grid-area:3/2}
- .edit .tabs button,#cats button{font-size:12px}.edit header{gap:6px}.edit header button{padding-inline:9px}
- .run header{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));z-index:3}.run header #snd{display:none}.run .set{margin-inline:150px 116px}
- .run .pad{position:fixed;left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));margin:0;pointer-events:none;z-index:2}.run .pad button{pointer-events:auto;height:84px;width:66px}.run .pad .go{width:104px;font-size:16px}.run .pad div{gap:6px}.run #play p{display:none}
+ main{gap:6px;max-width:none}h1{display:none}header{justify-content:flex-end;height:38px}header button{min-height:38px;padding-block:4px}.go{font-size:17px}.tabs{height:36px}.tabs button{height:36px}
+ .edit main{display:grid;grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr) 252px;column-gap:10px}
+ .edit header{grid-area:1/2}.edit .tabs{grid-area:2/2}.edit .nav{grid-area:3/2;height:40px}.edit .nav button{min-height:40px}.edit #map{height:40px}.edit .set{grid-area:1/1/5/2;align-self:start}.edit #make{grid-area:4/2}
+ .edit .tabs button{font-size:12px}#cats button{font-size:11px}.edit header{gap:6px}.edit header button{padding-inline:9px}
+ .run header{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:3}.run header #snd{display:none}.run .set{margin-inline:150px 112px}
+ .hud{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));width:138px;height:auto;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;font-size:13px}.hud span{max-width:100%;white-space:normal!important;word-break:keep-all}
+ .run .pad{position:fixed;left:max(16px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));margin:0;pointer-events:none;z-index:2}.run .pad button{pointer-events:auto;height:84px;width:66px}.run .pad .go{width:104px;font-size:16px}.run .pad div{gap:6px}
 }
 </style>
 </head><body>
 <main>
 <header><h1>ゲームこうじょう</h1><button id="snd" aria-pressed="true">おと</button><button id="here">ここから</button><button class="go" id="go">あそぶ</button></header>
 <div class="tabs" id="tabs"></div>
+<div class="hud" id="hud"><span id="hl"></span><span id="hr"></span></div>
 <div class="set" id="set">
- <div class="hud"><span id="hl"></span><span id="hr"></span></div>
  <canvas id="cv" aria-label="ゲームのがめん"></canvas>
- <div class="nav" id="nav"><button id="undo">もどす</button><button id="nl" aria-label="ひだりへ">◀</button><canvas id="map" aria-label="ステージぜんたいの ちず"></canvas><button id="nr" aria-label="みぎへ">▶</button></div>
  <div class="msg" id="msg" hidden></div>
 </div>
+<div class="nav" id="nav"><button id="undo">もどす</button><button id="nl" aria-label="ひだりへ">◀</button><canvas id="map" aria-label="ステージぜんたいの ちず"></canvas><button id="nr" aria-label="みぎへ">▶</button></div>
 <section id="play" hidden><div class="pad"><div><button id="bl" aria-label="ひだり">◀</button><button id="br" aria-label="みぎ">▶</button></div><button class="go" id="bj">ジャンプ</button></div><p>キーボードなら、やじるしキーでうごいて、スペースでジャンプ。</p></section>
 <section id="make">
  <div id="t0">
@@ -251,18 +253,18 @@ function step(d){const p=S.p;S.fx=S.fx.filter(q=>(q.l-=d)>0);for(const q of S.fx
  if(st.length){for(const e of st){e.dead=1;puff(e.x+.5,e.y+.5,'#fff')}p.vy=-Math.sqrt(2*G0*1.8);p.hop=0;p.safe=.18;beep(500,.12,150)}else if(hitF.length&&p.safe<=0)hurt();
  S.foes=S.foes.filter(e=>!e.dead);
 }
-function hud(){$('hl').textContent=g.name;$('hr').textContent=mode=='play'?`ハート ${S.life}　コイン ${S.coin}/${S.all}${S.key?'　かぎ '+S.key:''}`:'いま：'+T.find(q=>q[0]==tool)[1]}
+function hud(){$('hl').textContent=g.name;$('hr').textContent=mode=='play'?`ハート\u00a0${S.life}　コイン\u00a0${S.coin}/${S.all}${S.key?'　かぎ\u00a0'+S.key:''}`:'いま：'+T.find(q=>q[0]==tool)[1]}
 let last=0,acc=0;function loop(ms){const t=ms/1e3,d=Math.min(.05,t-last);last=t;if(mode=='play'){acc+=d;while(acc>1/120&&mode=='play'){step(1/120);acc-=1/120}const w=Math.max(0,Math.min(W-cols,S.p.x-cols*.4));cam+=(w-cam)*Math.min(1,d*9);hud()}draw(t);requestAnimationFrame(loop)}
-function size(){const w=cv.clientWidth||340,ih=innerHeight||700,side=ih<=500&&innerWidth>innerHeight,mk=mode=='make',set=$('set'),ch=set.offsetHeight-cv.offsetHeight,pb=16;
- // のこりの たかさから 1マスの おおきさを きめる（つくるときは ぶひんの らんも みえるように）
- const rest=side?ih-pb-ch-4:ih-pb-ch-$('tabs').offsetHeight-document.querySelector('header').offsetHeight-24-(mk?(ih<700?160:Math.min(300,ih*.3)):$('play').offsetHeight+4);
- tile=Math.max(mk?30:16,Math.min(side?60:48,rest/H,mk?Math.max(30,w/16):Math.max(w/10.5,w/18)));cols=w/tile;rowsV=mk?Math.min(H,Math.max(4,rest/tile)):H;const r=Math.min(2,devicePixelRatio||1);cv.width=w*r;cv.height=rowsV*tile*r;cv.style.height=rowsV*tile+'px';cam=Math.max(0,Math.min(cam,W-cols));camY=Math.max(0,Math.min(camY,H-rowsV));mk0=''}
+function size(){const w=cv.clientWidth||340,ih=innerHeight||700,side=ih<=500&&innerWidth>innerHeight,q=getComputedStyle(document.querySelector('main')),pb=parseFloat(q.paddingTop)+parseFloat(q.paddingBottom);
+ // つくるときも あそぶときも おなじ おおきさ。うえの 2だん・ちず・ぶひんの らん（ボタン）の ぶんを ひいて きめる
+ const rest=ih-pb-16-(side?4:48+40+44+8*4+(ih<=740&&innerWidth<=600?94:170));
+ tile=Math.max(16,Math.min(side?60:48,rest/H,Math.max(w/10.5,w/18)));cols=w/tile;rowsV=H;const r=Math.min(2,devicePixelRatio||1);cv.width=w*r;cv.height=rowsV*tile*r;cv.style.height=rowsV*tile+'px';cam=Math.max(0,Math.min(cam,W-cols));camY=Math.max(0,Math.min(camY,H-rowsV));mk0=''}
 // ぜんたいの ちず
 let mk0='';const MC={G:'#8a5a2f',B:'#d9693c',I:'#9fe0f7',S:'#e5332a',L:'#ff6a1f',C:'#ffd93b',H:'#ff7aa8',K:'#ffd93b',D:'#6b3d1c',W:'#a45be0',J:'#35b768',F:'#ff5a4a',P:'#ffffff',E:'#ff2a2a',O:'#c98a4b',Q:'#a67bf0',Y:'#ffffff',R:'#ff3b30',U:'#3f8cff',T:'#ffb91f',V:'#cfd8f0',N:'#cfd8f0',Z:'#d98bff'};
 function minimap(){const c=$('map'),k=g.map+[cam,camY,cols,rowsV,g.world];if(k==mk0)return;mk0=k;const w=c.clientWidth,h=c.clientHeight;if(!w)return;const r=Math.min(2,devicePixelRatio||1);c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);x.fillStyle=SKY[g.world][0];x.fillRect(0,0,w,h);const u=w/W,v=h/H;for(let i=0;i<W*H;i++)if(MC[g.map[i]]){x.fillStyle=MC[g.map[i]];x.fillRect(i%W*u,Math.floor(i/W)*v,u+.4,v+.4)}x.fillStyle='#1b214599';x.fillRect(0,0,cam*u,h);x.fillRect((cam+cols)*u,0,w,h);x.strokeStyle='#fff';x.lineWidth=3;x.strokeRect(cam*u+1.5,camY*v+1.5,Math.min(cols,W)*u-3,rowsV*v-3)}
 // ---- がめん
 let tab=0,cat=0;const press=(e,b)=>e.setAttribute('aria-pressed',b);
-function ui(){const m=mode=='make';document.body.className=m&&tab==0?'edit':m?'':'run';$('tabs').hidden=!m;$('set').hidden=m&&tab>0;$('make').hidden=!m;$('play').hidden=m;$('nav').hidden=!m;$('go').textContent=m?'あそぶ':'つくる';hud();size();
+function ui(){const m=mode=='make';document.body.className=m&&tab==0?'edit':m?'':'run';$('tabs').hidden=!m;$('set').hidden=m&&tab>0;$('make').hidden=!m;$('play').hidden=m;$('nav').hidden=!m||tab>0;$('hud').hidden=m;$('go').textContent=m?'あそぶ':'つくる';hud();size();
  for(let i=0;i<4;i++)$('t'+i).hidden=i!=tab;[...$('tabs').children].forEach((b,i)=>press(b,i==tab));[...$('tools').children].forEach((b,i)=>{press(b,T[i][0]==tool);b.hidden=T[i][2]!==''&&T[i][2]!==cat});[...$('cats').children].forEach((b,i)=>press(b,i==cat));$('foot').hidden=!trail.length;[...$('cols').children].forEach(b=>press(b,b.dataset.c==col));
  $('nm').value=g.name;$('win').value=g.win;document.querySelectorAll('#rules button').forEach(b=>press(b,g[b.dataset.k]==b.dataset.v));$('undo').disabled=!undo.length;pix();if(tab==3)shelf()}
 function icon(k){const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.scale(96,96);if(k=='E'){x.translate(.2,.55);x.scale(.5,.5);x.translate(0,-.1)}if(k=='V'||k=='N'){x.scale(.5,.5);x.translate(0,.3);spr(x,k,0);x.strokeStyle='#2f7de1';x.fillStyle='#2f7de1';x.lineWidth=.12;x.beginPath();if(k=='V'){x.moveTo(.3,1.1);x.lineTo(1.7,1.1);x.stroke();po(x,'#2f7de1',.05,1.1,.4,.85,.4,1.35);po(x,'#2f7de1',1.95,1.1,1.6,.85,1.6,1.35)}else{x.moveTo(1,.7);x.lineTo(1,1.4);x.stroke();po(x,'#2f7de1',1,.45,.75,.8,1.25,.8);po(x,'#2f7de1',1,1.68,.75,1.3,1.25,1.3)}return c}k=='P'?hero(x,PRE[0]):spr(x,k,0,k=='U'?9:0);return c}
