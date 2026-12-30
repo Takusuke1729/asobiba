@@ -1,4 +1,5 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}*{touch-action:manipulation}
+</style>
 <title>ゲームこうじょう</title>
 <meta name="claude:search" content="子どもが自分でジャンプアクションゲームを作って、すぐ遊べるページ。マス目にブロックやてき、コイン、ゴールを指でならべ、主人公をドット絵でかき、ジャンプの高さや重力を変える。きいろいおもちゃのゲーム機のような見た目。ステージエディター、マリオメーカー風、platformer level editor。">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -238,5 +239,11 @@ addEventListener('keydown',e=>{const k=map[e.key];if(mode!='play'||!k||S.end)ret
 function boot(d){const s=d?.lib?.length?d:load();lib=s?.lib||[first(),rand('よぞらのぼうけん',seed(77)),rand('カエルのたに',seed(4242))];if(!s){lib[1].world=1;lib[1].hero=PRE[2];lib[2].hero=PRE[3];lib[2].world=0}cur=Math.min(s?.cur||0,lib.length-1);g=lib[cur];ui();new ResizeObserver(size).observe(cv.parentElement);requestAnimationFrame(loop)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({lib,cur}));hot?.ready?hot.ready(boot):boot(hot?.data);
 }
+</script>
+<script>
+// れんだしても がめんが かくだいされないようにする（iPhone・iPadの ダブルタップと ピンチ）
+{let t=0;const o={passive:false};
+document.addEventListener('touchend',e=>{const n=e.timeStamp,d=n-t<400;t=n;if(d&&e.cancelable&&!e.target.closest('button,a,input,textarea,select,summary,label'))e.preventDefault();},o);
+document.addEventListener('dblclick',e=>e.preventDefault(),o);}
 </script>
 </body></html>

@@ -46,6 +46,7 @@ button:disabled{opacity:.35}
 #fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 @media(max-height:460px){#ui{padding-top:8px;gap:6px;left:auto;width:46%;background:none;align-content:end;top:60px}.f{min-height:48px;font-size:14px}.go{min-height:46px}#hp{right:48%}}
 @media(prefers-reduced-motion:reduce){#cut.go2{animation-duration:1.15s;animation-timing-function:step-end}}
+*{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -516,6 +517,14 @@ let drag=null;const cv=$('cv');cv.onpointerdown=e=>{A(()=>{});if(scr!=='base')re
 cv.addEventListener('webglcontextrestored',()=>location.reload());
 size();base();pick(sv.cur);requestAnimationFrame(frame);
 }
+</script>
+<script>
+// れんだしても がめんが かくだいされないようにする（iPhone・iPadの ダブルタップと ピンチ）
+{let t=0;const o={passive:false};
+document.addEventListener('touchend',e=>{const n=e.timeStamp,d=n-t<400;t=n;if(d&&e.cancelable&&!e.target.closest('button:not(.hit),a,input,textarea,select,summary,label'))e.preventDefault();},o);
+document.addEventListener('dblclick',e=>e.preventDefault(),o);
+for(const k of['gesturestart','gesturechange'])document.addEventListener(k,e=>e.preventDefault(),o);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();},o);}
 </script>
 </body>
 </html>

@@ -31,6 +31,7 @@ canvas{display:block;border-radius:10px;touch-action:none}
 .card:disabled{background:#0f2943;color:#8fa9c4;box-shadow:none;cursor:default}
 .lock{width:84px;height:84px;display:grid;place-items:center;font:400 40px/1 "Dela Gothic One",sans-serif}
 @media(max-height:480px){main{gap:6px}#say{min-height:28px;font-size:15px}.go{min-height:46px}}
+*{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -155,6 +156,12 @@ addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.tagNa
 $('back').onclick=()=>{beep(400,.06);book();};$('snd').onclick=()=>{on=!on;$('snd').textContent=on?'おと':'おと なし';if(!on)try{speechSynthesis.cancel();}catch(e){}};
 new ResizeObserver(size).observe($('stage'));book();requestAnimationFrame(frame);
 }
+</script>
+<script>
+// れんだしても がめんが かくだいされないようにする（iPhone・iPadの ダブルタップと ピンチ）
+{let t=0;const o={passive:false};
+document.addEventListener('touchend',e=>{const n=e.timeStamp,d=n-t<400;t=n;if(d&&e.cancelable&&!e.target.closest('button,a,input,textarea,select,summary,label'))e.preventDefault();},o);
+document.addEventListener('dblclick',e=>e.preventDefault(),o);}
 </script>
 </body>
 </html>

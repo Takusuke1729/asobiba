@@ -49,6 +49,7 @@ button:active,.cb.on{filter:brightness(1.25)}button:focus-visible{outline:3px so
 .code{font-size:44px;letter-spacing:.12em;text-align:center;color:var(--accent);margin:4px 0;-webkit-user-select:text;user-select:text}
 .dlg input{width:100%;height:60px;font:32px "DotGothic16",sans-serif;letter-spacing:.2em;text-align:center;background:#0c1219;color:#fff;border:2px solid var(--accent);border-radius:8px;-webkit-user-select:text;user-select:text}
 @media(max-height:460px){#joy{width:104px;height:104px}.cb{height:50px}#pad{bottom:calc(max(6px,env(safe-area-inset-bottom)) + 54px)}}
+*{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -442,6 +443,14 @@ if(last)begin(last==='creative'?last:'survival');else{hud();gen(7);P.x=40;P.y=38
 {const h=/^#r=(\d{6})$/.exec(location.hash);if(h)askCode(h[1]);}
 requestAnimationFrame(frame);
 }
+</script>
+<script>
+// れんだしても がめんが かくだいされないようにする（iPhone・iPadの ダブルタップと ピンチ）
+{let t=0;const o={passive:false};
+document.addEventListener('touchend',e=>{const n=e.timeStamp,d=n-t<400;t=n;if(d&&e.cancelable&&!e.target.closest('button,a,input,textarea,select,summary,label'))e.preventDefault();},o);
+document.addEventListener('dblclick',e=>e.preventDefault(),o);
+for(const k of['gesturestart','gesturechange'])document.addEventListener(k,e=>e.preventDefault(),o);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault();},o);}
 </script>
 </body>
 </html>
