@@ -193,8 +193,8 @@ const cel=(x,y)=>x<0||x>=W?'G':y<0||y>=H?'.':S.m[y*W+x];
 const set=(x,y,c)=>S.m[y*W+x]=c;
 const puff=(x,y,c)=>{for(let i=0;i<8;i++)S.fx.push({x,y,vx:Math.cos(i*.8)*3,vy:Math.sin(i*.8)*3-2,l:.6,c})};
 function hurt(){const p=S.p;if(p.inv>0||S.end)return;S.life--;puff(p.x+.4,p.y+.4,'#e5332a');beep(300,.3,80,'sawtooth');if(S.life<=0)finish(-1);else spawn(1.5)}
-// かぎで あける：つながっている とびらは まとめて ひらく
-function unlock(x,y){if(S.key<1)return false;S.key--;const q=[[x,y]];while(q.length){const[a,b]=q.pop();if(a<0||a>=W||b<0||b>=H||cel(a,b)!='D')continue;set(a,b,'.');puff(a+.5,b+.5,'#a5642f');q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}tune([440,660]);return true}
+// かぎで あける：かぎ1ぽんで、ぶつかった とびらと その たてに つながった ぶんだけ（よこの とびらは べつの かぎ）
+function unlock(x,y){if(S.key<1)return false;S.key--;let a=y,b=y;while(cel(x,a-1)=='D')a--;while(cel(x,b+1)=='D')b++;for(let q=a;q<=b;q++){set(x,q,'.');puff(x+.5,q+.5,'#a5642f')}tune([440,660]);return true}
 // てきどうしが かさなるか（いまより ちかづく ときだけ）
 const near=(e,x,y)=>S.foes.find(o=>o!==e&&!o.dead&&Math.abs(o.x-x)<.94&&Math.abs(o.y-y)<.9&&Math.hypot(o.x-x,o.y-y)<Math.hypot(o.x-e.x,o.y-e.y));
 function finish(r){S.end=r;tune(r>0?[523,659,784,1047]:[392,330,262]);const m=$('msg');m.innerHTML='<b></b><span></span><div><button class="go" id="again">もういちど</button><button id="fix">つくりなおす</button></div>';m.querySelector('b').textContent=r>0?g.win||WIN:'ゲームオーバー';m.querySelector('span').textContent=r>0?`タイム ${S.time.toFixed(1)}びょう　コイン ${S.coin}/${S.all}`:'もうすこし！ かんたんに つくりなおしても いいよ';m.hidden=false;$('again').onclick=start;$('fix').onclick=stop}
@@ -208,7 +208,7 @@ function step(d){const p=S.p;S.fx=S.fx.filter(q=>(q.l-=d)>0);for(const q of S.fx
  const span=(a,l)=>{const r=[];for(let i=Math.floor(a);i<=Math.floor(a+l-1e-6);i++)r.push(i);return r};
  p.x+=p.vx*d;for(const y of span(p.y,PH)){const x=p.vx>0?Math.floor(p.x+PW):Math.floor(p.x),k=cel(x,y);if(sol(k)){if(k=='D'&&unlock(x,y))break;p.x=p.vx>0?x-PW-1e-4:x+1+1e-4;p.vx=0;break}}
  p.y+=p.vy*d;p.on=false;const yy=p.vy>0?Math.floor(p.y+PH):Math.floor(p.y);let hit=false,best=null;
- if(S.key>0)for(const x of span(p.x,PW))if(cel(x,yy)=='D'&&unlock(x,yy))break;
+ {const x=Math.floor(p.x+PW/2);if(cel(x,yy)=='D')unlock(x,yy)}// うえ・したからは、からだの まんなかの とびらだけ
  for(const x of span(p.x,PW)){const k=cel(x,yy);if(sol(k)){hit=true;const dx=Math.abs(x+.5-p.x-PW/2);if(!best||dx<best.dx)best={x,k,dx}}}
  if(hit){if(p.vy>0){p.y=yy-PH-1e-4;if(best.k=='S'){p.vy=-Math.sqrt(2*G0*6.2);p.hop=0;beep(200,.25,900)}else{p.vy=0;p.on=true;p.co=.1}}else{p.y=yy+1+1e-4;p.vy=0;if(best.k=='B'){set(best.x,yy,'.');puff(best.x+.5,yy+.5,'#d9693c');beep(160,.1,70)}}}
  if(p.y>H+1){p.inv=0;hurt();return}
