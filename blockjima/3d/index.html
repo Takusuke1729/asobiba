@@ -156,11 +156,11 @@ function treasure(sd,old){const r=rng(sd),cv=[],DI=[1,-1,W,-W,A,-A];const wild=(
  for(let k=0,m=0;k<400&&m<4;k++){const x=6+r()*(W-12)|0,z=6+r()*(W-12)|0,y=topY(x,z);if(get(x,y,z)!==GRASS||Math.hypot(x-40,z-40)<9||!wild(x,y,z))continue;w[ix(x,y+1,z)]=CHEST;m++;}}
 const topY=(x,z)=>{for(let y=H-1;y>0;y--)if(solid(get(x,y,z)))return y;return 0;};
 const nearTree=(x,y,z)=>{for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)for(let c=1;c<6;c++)if(opq(get(x+a,y+c,z+b)))return true;return false;};
-// はじめの ばしょは たいらで ひくい ところ（がけの ふちを さける）
-const flatA=(x,y,z)=>{for(let a=-4;a<=4;a+=2)for(let b=-4;b<=4;b+=2)if(Math.abs(topY(x+a,z+b)-y)>1)return false;return true;};
-function spawn(){if(home&&get(...home)===BUNK){P.x=home[0]+.5;P.y=home[1]+1.01;P.z=home[2]+.5;P.vy=P.kx=P.kz=0;return;}let b=null;for(let r=0;r<34&&!b;r++)for(let z=40-r;z<=40+r&&!b;z++)for(let x=40-r;x<=40+r;x++){const y=topY(x,z);if(get(x,y,z)===GRASS&&(r>30||!nearTree(x,y,z)&&(r>27||y<SEA+9&&flatA(x,y,z)))){b=[x,y,z];break;}}b=b||[40,topY(40,40),40];
+// はじめの ばしょは たいらで ひくい ところ（がけや うみべを さける）
+function flatSpot(){let b=null,bs=1e9;for(let z=12;z<W-12;z++)for(let x=12;x<W-12;x++){const y=topY(x,z);if(get(x,y,z)!==GRASS||nearTree(x,y,z))continue;let q=Math.hypot(x-40,z-40)*.12+Math.max(0,y-SEA-8)*.4;for(let a=-4;a<=4;a+=2)for(let c=-4;c<=4;c+=2){const h=topY(x+a,z+c);q+=Math.min(4,Math.max(0,Math.abs(h-y)-(h>y?1:0)))+(get(x+a,y,z+c)===WATER||h<=SEA?1:0);}if(q<bs){bs=q;b=[x,y,z];}}return b;}
+function spawn(){if(home&&get(...home)===BUNK){P.x=home[0]+.5;P.y=home[1]+1.01;P.z=home[2]+.5;P.vy=P.kx=P.kz=0;return;}let b=flatSpot()||[40,topY(40,40),40];
  P.x=b[0]+.5;P.y=b[1]+1.01;P.z=b[2]+.5;P.vy=P.kx=P.kz=0;P.fy=P.y;
- let bd=-1;for(let k=0;k<16;k++){const a=k*Math.PI/8;let d=2;while(d<22&&!solid(get(Math.floor(P.x-Math.sin(a)*d),Math.floor(P.y+1.5),Math.floor(P.z-Math.cos(a)*d))))d++;if(d>bd){bd=d;P.yaw=a;}}}
+ let bd=-1;for(let k=0;k<16;k++){const a=k*Math.PI/8;let d=2;while(d<22&&!solid(get(Math.floor(P.x-Math.sin(a)*d),Math.floor(P.y+1.5),Math.floor(P.z-Math.cos(a)*d))))d++;d=Math.min(d,12)+(Math.abs(topY(clamp(Math.floor(P.x-Math.sin(a)*3),0,W-1),clamp(Math.floor(P.z-Math.cos(a)*3),0,W-1))-b[1])<=1?6:0)+3*Math.cos(a-Math.atan2(P.x-40,P.z-40));if(d>bd){bd=d;P.yaw=a;}}}
 // ---------- あかり ----------
 const Q=new Int32Array(1<<20),QM=(1<<20)-1;
 function flood(a,t){let h=0;while(h!==t){const i=Q[h];h=(h+1)&QM;const v=a[i],x=i%W,z=((i/W)|0)%W;
