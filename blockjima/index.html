@@ -353,7 +353,7 @@ function update(dt){
  const tx=clamp(P.x+P.w/2-VW/2,0,Math.max(0,W-VW)),ty=clamp(P.y-VH*0.55,0,Math.max(0,H-VH));
  if(camSnap){cam.x=tx;cam.y=ty;camSnap=false;}else{const k=Math.min(1,dt*8);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;}
  if(hov.t>0)hov.t-=dt;
- checkT+=dt;if(checkT>0.5){checkT=0;if(!cre&&(!stats.house||!stats.lampHouse)){checkHouse();checkQuests();}}
+ checkT+=dt;if(checkT>0.5){checkT=0;if(!cre)updQuest();if(!cre&&(!stats.house||!stats.lampHouse)){checkHouse();checkQuests();}}
  saveT+=dt;if(saveT>4){saveT=0;if(dirty)save();}
 }
 
@@ -394,7 +394,7 @@ function survive(dt,wet){
    if(x<2||x>W-3||get(x,y)!==AIR||get(x,y-1)!==AIR||!solid(get(x,y+1)))continue;const l=lightAt(x,y);if(!l||l.s>5||l.b>4)continue;
    const t=Math.random()<0.4?1:0;mobs.push({x:x+0.1,y:y+0.05,w:0.8,h:t?0.95:0.7,t,hp:t?2:1,vy:0,kx:0,hit:0,j:0,sun:0});break;}}
  mobs=mobs.filter(m=>{m.hit-=dt;m.j-=dt;const dx=P.x-m.x,dy=P.y-m.y,far=Math.abs(dx)>22||Math.abs(dy)>16,w=get(Math.floor(m.x+0.4),Math.floor(m.y+0.4))===WATER;
-  const l=lightAt(Math.floor(m.x+0.4),Math.floor(m.y+0.4));m.sun=m.t<2&&l&&l.s>9?m.sun+dt:0;if(far)return m.t===2&&hp>0?(m.x=P.x+(dx>0?-9:9),m.y=Math.max(0,P.y-8),m.vy=0,true):false;if(m.sun>1.5){burstC(m.x,m.y,'#cfd6e4');return false;}
+  const l=lightAt(Math.floor(m.x+0.4),Math.floor(m.y+0.4));m.sun=m.t<2&&l&&l.s>9?m.sun+dt:0;if(far)return m.t===2&&hp>0?(m.x=clamp(P.x+(dx>0?-9:9),2,W-5),m.y=Math.max(0,topY(clamp(Math.floor(m.x),0,W-1))-3),m.vy=0,true):false;if(m.sun>1.5){burstC(m.x,m.y,'#cfd6e4');return false;}
   m.f=dx>0?1:-1;const v=(Math.abs(dx)>0.3?m.f:0)*(m.t===1?1.7:m.g?0:m.t?3:2.2)+m.kx;m.kx*=Math.pow(0.01,dt);m.vy=Math.min(m.vy+(w?10:32)*dt,w?2:16);
   const nx=m.x+v*dt;let bl=false;if(!mcol(nx,m.y,m))m.x=nx;else bl=true;if(m.g&&((m.t!==1&&m.j<=0)||bl)){m.vy=m.t===2?-12:bl?-10:-7;m.j=m.t===2?1.7:1.4;}else if(w)m.vy=-2.5;
   const ny=m.y+m.vy*dt;m.g=false;if(!mcol(m.x,ny,m))m.y=ny;else{if(m.vy>0){m.y=Math.floor(ny+m.h)-m.h-0.001;m.g=true;}m.vy=0;}
@@ -540,9 +540,13 @@ function checkQuests(){if(cre)return;let any=false;
  QUESTS.forEach((q,i)=>{if(done[i])return;const v=q.p();if(v[0]>=v[1]){done[i]=true;const id=q.r[0];inv[id]=(inv[id]||0)+q.r[1];
   toast('おだい クリア！ ごほうび：'+NAME[id]+' ×'+q.r[1]);any=true;dirty=true;}});
  if(any){sfx('quest');updHot();for(let i=0;i<3;i++)burstC(P.x,P.y-0.5,['#ffd23f','#7fd26a','#5fe8ff'][i]);}updQuest();}
+// さがしものの おだいは、ちかくに ある ほうこうを おしえる
+const SEEK={9:STONE,10:CHEST,11:IRON,15:DIA,1:ORE};
+function seek(i){const id=SEEK[i];if(!id||i===9&&(inv[STONE]||0)>=5)return'';let b=null,bd=1e9;const px=P.x+0.35,py=P.y+0.5;for(let k=0;k<W*H;k++)if(world[k]===id){const x=k%W+0.5-px,y=(k/W|0)+0.5-py,d=Math.hypot(x,y);if(d<bd){bd=d;b=[x,y];}}
+ return b?'　'+'→↘↓↙←↖↑↗'[(Math.round(Math.atan2(b[1],b[0])/(Math.PI/4))+8)%8]+' '+Math.round(bd)+'マス':'';}
 function updQuest(){const i=QO.find(k=>!done[k]);
  if(i===undefined){qText.textContent='おだい ぜんぶ クリア！ すきな ものを つくろう';return;}
- const v=QUESTS[i].p();qText.textContent=QUESTS[i].t+(v[1]>1?'（'+Math.min(v[0],v[1])+'/'+v[1]+'）':'');}
+ const v=QUESTS[i].p();qText.textContent=QUESTS[i].t+(v[1]>1?'（'+Math.min(v[0],v[1])+'/'+v[1]+'）':'')+seek(i);}
 
 // ---------- UI ----------
 function iconEl(id){const c=document.createElement('canvas');c.width=c.height=TS;c.className='ico';const g=c.getContext('2d');
@@ -590,14 +594,14 @@ const RECIPES=[{i:[[PLANK,2]],o:[DOOR,1],h:'モンスターが はいれない'}
 const UP=[[[STONE,5]],[[IRON,5]],[[DIA,5]]],UPS=[[[STONE,4]],[[IRON,4]],[[DIA,4]]];
 function openCraft(){const box=document.createElement('div'),mats=document.createElement('p');mats.className='mats';
  [PLANK,STONE,SAND,ORE,IRON,GOLD,DIA].forEach(id=>{const n=inv[id]||0;if(!n&&id>=IRON)return;const q=document.createElement('span');q.append(iconEl(id),NAME[id]+' '+n);mats.append(q);});box.append(mats);
- const can=i=>i.every(([id,n])=>(inv[id]||0)>=n),rows=[],add=(ic,t,h,i,f,end)=>{const ok=can(i),b=document.createElement('button'),x=document.createElement('span'),m=document.createElement('small'),g=document.createElement('b');b.className='recipe';b.disabled=!ok;x.textContent=t;
+ const can=i=>i.every(([id,n])=>(inv[id]||0)>=n),rows=[],add=(ic,t,h,i,f,end,ng)=>{const ok=can(i),b=document.createElement('button'),x=document.createElement('span'),m=document.createElement('small'),g=document.createElement('b');b.className='recipe';b.disabled=!ok;x.textContent=t;
   i.forEach(([id,n],k)=>{const e=document.createElement((inv[id]||0)>=n?'span':'em');e.style.flex='none';e.textContent=(k?' と ':'')+NAME[id]+' '+Math.min(inv[id]||0,n)+'/'+n;m.append(e);});if(h)m.append('　'+h);x.append(m);g.textContent=end||'つくる';b.append(ic,x,g);
-  b.addEventListener('click',()=>{if(!can(i))return;i.forEach(([id,n])=>{inv[id]-=n;});f();dirty=true;updHot();updTools();checkQuests();});rows.push([ok?0:1,b]);};
+  b.addEventListener('click',()=>{if(!can(i))return;const e=ng&&ng();if(e){sfx('no');toast(e);return;}i.forEach(([id,n])=>{inv[id]-=n;});f();dirty=true;updHot();updTools();checkQuests();});rows.push([ok?0:1,b]);};
  const cp=c=>{const q=document.createElement('canvas');q.width=q.height=16;q.className='ico';q.getContext('2d').drawImage(c,0,0);return q;};
  if(pk<3)add(cp(PICKS[pk+1]),PICK[pk+1],['てつが ほれる','きんと ダイヤが ほれる','こうせきが 2ばい とれる'][pk],UP[pk],()=>{pk++;sfx('quest');toast(PICK[pk]+'を てにいれた！');openCraft();});
  if(sw<3)add(cp(SWORDS[sw+1]),SWORD[sw+1],'こうげき '+DMG[sw]+' → '+DMG[sw+1],UPS[sw],()=>{sw++;sfx('quest');toast(SWORD[sw]+'を てにいれた！');openCraft();});
  RECIPES.forEach(rc=>add(iconEl(rc.o[0]),NAME[rc.o[0]]+(rc.o[1]>1?' ×'+rc.o[1]:'')+'（もっている '+(inv[rc.o[0]]||0)+'）',rc.h,rc.i,()=>{inv[rc.o[0]]=Math.min(999,(inv[rc.o[0]]||0)+rc.o[1]);sfx('craft');openCraft();}));
- if(!mobs.some(m=>m.t===2))add(iconEl(CUP),'おうかん','スライムおうを よびだす！',[[GOLD,3]],()=>{closeDlg();callKing();},'よぶ');
+ if(!mobs.some(m=>m.t===2))add(iconEl(CUP),'おうかん','スライムおうを よびだす！',[[GOLD,3]],()=>{closeDlg();callKing();},'よぶ',()=>P.y>surf[clamp(Math.floor(P.x+0.35),0,W-1)]+2?'じめんの うえで よぼう':'');
  rows.sort((a,b)=>a[0]-b[0]).forEach(q=>box.append(q[1]));const y=ov.firstElementChild.scrollTop;openDlg('つくる',box);ov.firstElementChild.scrollTop=y;}
 function openQuests(){const box=document.createElement('div');
  QO.map(i=>[QUESTS[i],i]).sort((a,b)=>!!done[a[1]]-!!done[b[1]]).forEach(([q,i])=>{const d=document.createElement('div');d.className='qitem'+(done[i]?' ok':'');const b=document.createElement('b');b.textContent=done[i]?'クリア':'まだ';
