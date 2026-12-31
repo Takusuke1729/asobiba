@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ぽよんジャンプ</title>
-<meta name="claude:search" content="まるくてぷよぷよのキャラ「ぽよん」が、じどうでジャンプしながら上へ上へとのぼっていくエンドレスのジャンプゲームです。スマホは画面の左右をおしっぱなし、パソコンは矢印キーでうごかし、トゲの敵は上からふんでたおします。草原から夕焼け、夜空、宇宙へと背景がかわり、あつめた星で色やぼうしのきせかえができます。オレンジ色のゲーム機のような枠の中に、コードで描いたドット風の画面があります。">
+<meta name="claude:search" content="まるくてぷよぷよのキャラ「ぽよん」が、じどうでジャンプしながら上へ上へとのぼっていくエンドレスのジャンプゲームです。スマホは画面の左右をおしっぱなし、パソコンは矢印キーでうごかし、トゲの敵は上からふんでたおします。草原から夕焼け、夜空、宇宙へと背景がかわり、落ちてもハートがあれば続けられます。あつめた星で色やぼうしのきせかえができます。オレンジ色のゲーム機のような枠の中に、コードで描いたドット風の画面があります。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
@@ -71,6 +71,7 @@ button:focus-visible{outline:3px solid #2f7cff;outline-offset:2px}
   <div class="case">
     <div class="top">
       <div class="logo">ぽよんジャンプ</div>
+      <div class="chip" id="chipL" aria-label="ハート" style="color:#e8304f;background:#fff9ee;font-size:19px;line-height:1" hidden></div>
       <div class="chip" id="chipH" aria-label="たかさ">0m</div>
       <div class="chip" id="chipS" aria-label="ほし">★0</div>
       <button class="ib" id="bPause" aria-label="いちじていし" style="visibility:hidden"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button>
@@ -84,7 +85,7 @@ button:focus-visible{outline:3px solid #2f7cff;outline-offset:2px}
         <div class="card">
           <p>ハイスコア <b id="tHi">0</b>m　・　★ <b id="tSt">0</b></p>
           <div class="row"><button class="btn" id="bPlay">あそぶ</button><button class="btn sub" id="bShop">きせかえ</button></div>
-          <p class="hint">スマホ：がめんの ひだり・みぎを おしっぱなし<br>パソコン：← → キー<br>トゲトゲは うえから ふむと やっつけられるよ</p>
+          <p class="hint">スマホ：がめんの ひだり・みぎを おしっぱなし<br>パソコン：← → キー<br>トゲトゲは うえから ふむと やっつけられるよ<br>おちても ハートで もどれるよ</p>
         </div>
       </div>
       <div class="ov" id="ovPause" hidden>
@@ -120,6 +121,8 @@ button:focus-visible{outline:3px solid #2f7cff;outline-offset:2px}
 {
 const $=id=>document.getElementById(id);
 const W=360, PPM=15, GRAV=0.42, JUMP=-11.6, SPRING=-19;
+// むずかしさ：ハートの かず、じかんの すすむ はやさ（1より ちいさいと ゆっくり）
+const LIFE=3, SPEED=0.88;
 let RM=false; try{RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){RM=false;}
 const ZONES=[
   {m:0,name:'そうげん',top:'#7fcfff',bot:'#dcf6ff'},
@@ -217,20 +220,22 @@ const CLOUDS=Array.from({length:6},(_,i)=>({x:Math.random()*(W+120),y:i*130+Math
 function newRun(demo){
   const p={x:W/2,y:2,vx:0,vy:-6,r:18,sq:0,face:1,flip:0,rot:0,inv:0};
   G={player:p,plats:[{x:0,y:20,w:W,h:14,type:'ground',squash:0,gone:0,vx:0}],stars:[],foes:[],fx:[],
-    camY:20-H+50,topY:20,startY:2,best:0,runStars:0,zoneIdx:0,dying:false,done:false,demo:!!demo,lastFoe:0,hiShown:false};
+    camY:20-H+50,topY:20,startY:2,best:0,runStars:0,life:LIFE,zoneIdx:0,dying:false,done:false,demo:!!demo,lastFoe:0,hiShown:false};
   if(!demo) genUntil();
 }
 function genNext(){
-  const m=Math.max(0,(G.startY-G.topY)/PPM), d=Math.min(1,m/600);
-  const gap=rand(42+28*d,78+50*d), y=G.topY-gap, w=Math.round(84-30*d), x=rand(0,W-w);
+  const m=Math.max(0,(G.startY-G.topY)/PPM), d=Math.min(1,m/1000);
+  const gap=rand(40+18*d,70+36*d), y=G.topY-gap, w=Math.round(110-34*d), prev=G.plats[G.plats.length-1];
+  // つぎの あしばは、よこに はなれすぎない ところに だす（はしは つながっている）
+  const pc=prev.type==='ground'?rand(60,W-60):prev.x+prev.w/2, c=((pc+rand(-1,1)*(120+50*d))%W+W)%W, x=clamp(c-w/2,0,W-w);
   const r=Math.random(); let type='normal';
-  if(m>10&&r<0.07) type='spring';
-  else if(m>20&&r<0.17+0.25*d) type='move';
-  else if(m>40&&r<0.25+0.39*d) type='cloud';
-  const pl={x,y,w,h:14,type,vx:type==='move'?(Math.random()<0.5?-1:1)*rand(0.8,1.4+1.2*d):0,gone:0,squash:0};
+  if(m>10&&r<0.1) type='spring';
+  else if(m>50&&r<0.18+0.2*d) type='move';
+  else if(m>80&&r<0.26+0.3*d&&prev.type!=='cloud') type='cloud';
+  const pl={x,y,w,h:14,type,vx:type==='move'?(Math.random()<0.5?-1:1)*rand(0.6,1+0.9*d):0,gone:0,squash:0};
   G.plats.push(pl); G.topY=y;
   if(type!=='cloud'&&Math.random()<0.3) G.stars.push({x:x+w/2,y:y-34,t:Math.random()*6});
-  if(m>60&&G.lastFoe-y>300&&Math.random()<0.1+0.12*d){
+  if(m>100&&G.lastFoe-y>380&&Math.random()<0.1+0.12*d){
     const amp=rand(20,60);
     G.foes.push({bx:rand(amp+16,W-amp-16),x:0,y:y-gap*0.5,t:Math.random()*6,r:13,amp,dead:0,dy:0,spin:0});
     G.lastFoe=y;
@@ -238,7 +243,7 @@ function genNext(){
 }
 function genUntil(){while(G.topY>G.camY-140) genNext();}
 function overlapX(px,pl){
-  for(const ox of [px,px-W,px+W]) if(ox+15>pl.x&&ox-15<pl.x+pl.w) return true;
+  for(const ox of [px,px-W,px+W]) if(ox+19>pl.x&&ox-19<pl.x+pl.w) return true;
   return false;
 }
 function addFx(x,y,n,col,spd){
@@ -322,8 +327,8 @@ function update(k){
     if(Math.hypot(dx,dy)<(p.r+f.r)*0.8){
       // ふんだ：おちている とちゅう（ちょうてん ふきんも ふくむ）で、だいたい うえから あたったら たおせる
       if(p.vy>-1&&dy<f.r*0.6){f.dead=0.01;f.dy=-3;p.vy=-12;p.sq=1;SFX.stomp();addFx(f.x,f.y,12,'#f3ead2',4);}
-      // したや よこから ぶつかった：アウトに しないで、はじかれて すこし むてきに なる
-      else{p.vy=Math.max(p.vy,2);p.vx=(dx<0?-1:1)*6;p.inv=90;p.sq=1;SFX.bonk();addFx(p.x,p.y,8,'#ffffff',3);}
+      // したや よこから ぶつかった：おとさずに、ぽよんと うえへ はじいて すこし むてきに なる
+      else{p.vy=-8;p.vx=(dx<0?-1:1)*4;p.inv=90;p.sq=1;SFX.bonk();addFx(p.x,p.y,8,'#ffffff',3);}
     }
   }
   G.stars=G.stars.filter(s=>!s.got&&s.y<G.camY+H+80);
@@ -335,12 +340,18 @@ function update(k){
   if(m>G.best){
     G.best=m;
     let zi=0; for(let i=0;i<ZONES.length;i++) if(m>=ZONES[i].m) zi=i;
-    if(zi>G.zoneIdx){G.zoneIdx=zi;showBanner(ZONES[zi].m+'m とうたつ！',ZONES[zi].name+'に きたよ');SFX.reach();}
+    if(zi>G.zoneIdx){G.zoneIdx=zi;const up=G.life<LIFE;if(up) G.life++;showBanner(ZONES[zi].m+'m とうたつ！',ZONES[zi].name+'に きたよ'+(up?'　ハート +1':''));SFX.reach();}
     else if(!G.hiShown&&save.hi>0&&m>save.hi){G.hiShown=true;showBanner('ハイスコア こうしん！','このまま のぼろう');}
   }
   G.plats=G.plats.filter(pl=>pl.y<G.camY+H+60&&pl.gone<1);
   genUntil();
-  if(p.y-p.r>G.camY+H) gameOver();
+  if(p.y-p.r>G.camY+H){
+    // おちても、ハートが のこっていれば うえへ もどれる
+    if(--G.life>0){
+      p.y=G.camY+H-p.r;p.vy=SPRING;p.vx=0;p.flip=1;p.sq=1;p.inv=120;SFX.spring();addFx(p.x,p.y,16,'#8fe3ff',4);
+      showBanner('ぽよーん！','ハート あと '+G.life+'こ');
+    }else gameOver();
+  }
 }
 
 /* ---------- えがく ---------- */
@@ -536,7 +547,8 @@ let hudCache='';
 function updateHud(){
   const inRun=G&&!G.demo;
   const h=inRun?G.best+'m':save.hi+'m', s='★'+(save.stars+(inRun&&!G.done?G.runStars:0));
-  if(h+s!==hudCache){hudCache=h+s;$('chipH').textContent=h;$('chipS').textContent=s;}
+  const l=inRun?'♥'.repeat(Math.max(0,G.life))+'♡'.repeat(LIFE-Math.max(0,G.life)):'';
+  if(h+s+l!==hudCache){hudCache=h+s+l;$('chipL').hidden=!l;$('chipL').textContent=l;$('chipH').textContent=h;$('chipS').textContent=s;}
 }
 function setMode(m){
   mode=m; clearInput();
@@ -647,7 +659,7 @@ $('bMute').addEventListener('click',()=>{ensureAudio();save.mute=!save.mute;setM
 
 function loop(t){
   requestAnimationFrame(loop);
-  now=t; let k=last?(t-last)/16.667:1; last=t; k=clamp(k,0,3);
+  now=t; let k=last?(t-last)/16.667:1; last=t; k=clamp(k,0,3)*SPEED;
   if(G&&(mode==='play'||mode==='title'||mode==='shop')){
     const n=Math.max(1,Math.ceil(k));
     for(let i=0;i<n;i++){update(k/n); if(mode!=='play'&&!G.demo) break;}
