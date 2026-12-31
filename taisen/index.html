@@ -87,7 +87,7 @@ h1{font-size:18px;font-weight:400;margin:0;letter-spacing:.06em}
       <p class="lead">スマホを つくえに おいて、むかいあって あそぼう。<span class="bl">あお</span>は した、<span class="or">オレンジ</span>は うえ。</p>
       <article class="card">
         <svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="3" width="44" height="58" rx="6" fill="#0c1620" stroke="currentColor" stroke-width="3"/><line x1="12" y1="32" x2="52" y2="32" stroke="#2b4357" stroke-width="2"/><rect x="24" y="3" width="16" height="3" style="fill:var(--orange)"/><rect x="24" y="58" width="16" height="3" style="fill:var(--blue)"/><circle cx="32" cy="48" r="7" style="fill:var(--blue)"/><circle cx="30" cy="15" r="7" style="fill:var(--orange)"/><circle cx="40" cy="30" r="4" fill="#eef2f7"/></svg>
-        <div><h2>エアホッケー</h2><p>ゆびで マレットを うごかして、あいての ゴールに いれよう。さきに 5てんで かち。</p></div>
+        <div><h2>エアホッケー</h2><p>ゆびで マレットを うごかして、あいての ゴールに いれよう。さきに 5てんで かち。パックを <b>アイテム</b>に あてると とくする ことが おきる！ まけていると <b>おうえんパワー</b>が でるよ。</p></div>
         <div class="acts"><button class="btn pri" type="button" data-go="hockey">ふたりで</button><span class="lbl">CPUと：</span><button class="btn sm" type="button" data-go="hockey" data-cpu="1">よわい</button><button class="btn sm" type="button" data-go="hockey" data-cpu="2">ふつう</button><button class="btn sm" type="button" data-go="hockey" data-cpu="3">つよい</button></div>
       </article>
       <article class="card">
@@ -97,8 +97,8 @@ h1{font-size:18px;font-weight:400;margin:0;letter-spacing:.06em}
       </article>
       <article class="card">
         <svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><rect x="29" y="10" width="6" height="44" fill="#c9a46a"/><rect x="24" y="27" width="16" height="10" transform="rotate(45 32 32)" fill="#ff4d5e"/><rect x="22" y="50" width="20" height="12" style="fill:var(--blue)"/><rect x="22" y="2" width="20" height="12" style="fill:var(--orange)"/></svg>
-        <div><h2>れんだ つなひき</h2><p>じぶんの がめんを いっぱい タップして、つなを ひっぱろう。マークが はしまで きたら かち。</p></div>
-        <div class="acts"><button class="btn pri" type="button" data-go="tug">あそぶ</button></div>
+        <div><h2>れんだ つなひき</h2><p>じぶんの がめんを いっぱい タップして、つなを ひっぱろう。じかんが きたとき、じぶんの ほうに きていたら かち。</p></div>
+        <div class="acts"><button class="btn pri" type="button" data-go="tug" data-sec="5">5びょう</button><button class="btn sm" type="button" data-go="tug" data-sec="10">10びょう</button></div>
       </article>
       <div class="stats"><div>これまでの かち<br><span class="bl">あお</span> <b id="sb">0</b> ・ <span class="or">オレンジ</span> <b id="so">0</b><br>CPUせん：あなた <b id="sy">0</b> ・ CPU <b id="sc">0</b></div><button class="btn sm" type="button" id="reset">きろくを けす</button></div>
       <p class="keys">キーボード：あお＝L・スペース・やじるし　オレンジ＝A・WASD　やめる＝Esc</p>
@@ -128,7 +128,7 @@ const ptrs=new Map();
 let stats={b:0,o:0,you:0,cpu:0};
 let muted=false,actx=null;
 let W=320,H=560,U=320;
-let game=null,mode=null,paused=false,raf=0,lastT=0,confirmCb=null;
+let resT=0,game=null,mode=null,paused=false,raf=0,lastT=0,confirmCb=null;
 
 // きろくの かずが こわれていても 0いじょうの せいすうに なおす
 function normStats(s){const o={b:0,o:0,you:0,cpu:0};if(s&&typeof s==='object')for(const k in o){const v=Math.floor(Number(s[k]));o[k]=isFinite(v)&&v>0?v:0;}return o;}
@@ -151,6 +151,7 @@ function tone(f,d,type,v,slide){
 const sfx={
   hit:()=>tone(520,0.05,'square',0.06),
   wall:()=>tone(300,0.04,'triangle',0.06),
+  item:()=>tone(880,0.09,'triangle',0.05,300),
   goal:()=>{tone(660,0.12);setTimeout(()=>tone(880,0.2),110);},
   go:()=>tone(990,0.25,'square',0.09),
   feint:()=>tone(330,0.18,'triangle',0.09),
@@ -190,27 +191,78 @@ function tickCd(g,dt){if(g.cd<=0)return;const a=Math.ceil(g.cd);g.cd-=dt;if(g.cd
 function Hockey(cpu){
   const g={score:[0,0],cd:3.2,pause:0,serve:-1,hide:false,parts:[],hc:0,msg:0,ms:0,W0:W,H0:H};
   const m=[{x:0,y:0,tx:0,ty:0,vx:0,vy:0,sx:0,sy:0},{x:0,y:0,tx:0,ty:0,vx:0,vy:0,sx:0,sy:0}];
-  const pk={x:0,y:0,vx:0,vy:0};
-  let pr=10,mr=20,gw=100;
+  // パックは ふえることが ある
+  const mk=()=>({x:W/2,y:H/2,vx:0,vy:0,last:-1,hc:0});
+  let pks=[mk()];
+  let pr=10,mr=[20,20],gw=[100,100];// gw[0]=あおの ゴール gw[1]=オレンジの ゴール
+  // アイテム・イベント・おうえん（まけている ほうを たすける）
+  const eff=[{big:0,wide:0,wall:false},{big:0,wide:0,wall:false}];
+  const KIND={big:'でかマレット！',wall:'バリア！',wide:'あいての ゴールが ひろがった！',multi:'パックが ふえた！'};
+  let item=null,itT=4,evT=13,ev=null,evN=Math.floor(Math.random()*3),bumps=[],notes=[null,null];
+  const EV=[{id:'bump',n:'バンパー しゅつげん！',t:12},{id:'multi',n:'パックが 2こに！',t:0},{id:'turbo',n:'ターボ タイム！',t:8}];
+  // おうえんレベル 0・1（2てんさ）・2（3てんさ いじょう）。CPUせんでは CPUは おうえんしない
+  const help=s=>cpu&&s===1?0:Math.max(0,Math.min(2,g.score[1-s]-g.score[s]-1));
+  const say=(s,t,col)=>{notes[s]={t,col,life:1.8};};
   // はやさの ちょうせい（U＝がめんの はば の めやす）
   const MSPD=6,PMAX=2.6,FRIC=0.65,BOUNCE=0.85,HITE=1.85;
-  function dims(){pr=U*0.04;mr=U*0.085;gw=Math.max(W*0.38,mr*2.8);}
+  function dims(k){
+    pr=U*0.04;const gb=Math.max(W*0.38,U*0.238),e=k===undefined?1:k;
+    for(let s=0;s<2;s++){
+      const h=help(s),M=U*0.085*(eff[s].big>0?1.45:1)*(1+0.2*h),G=Math.min(W*0.8,gb*(eff[s].wide>0?1.4:1)*(1-0.18*h));
+      mr[s]+=(M-mr[s])*e;gw[s]+=(G-gw[s])*e;
+    }
+  }
   function place(to){
     m[0].x=m[0].tx=W/2;m[0].y=m[0].ty=H*0.86;m[1].x=m[1].tx=W/2;m[1].y=m[1].ty=H*0.14;
-    pk.x=W/2;pk.y=to===0?H*0.64:to===1?H*0.36:H/2;pk.vx=pk.vy=0;g.hide=false;
+    const pk=mk();pk.y=to===0?H*0.64:to===1?H*0.36:H/2;pks=[pk];g.hide=false;
   }
   dims();place(-1);
-  function clampM(k){const q=m[k];q.tx=Math.max(mr,Math.min(W-mr,q.tx));if(k===0)q.ty=Math.max(H/2,Math.min(H-mr,q.ty));else q.ty=Math.max(mr,Math.min(H/2,q.ty));}
-  function goal(s){
-    g.score[s]++;sfx.goal();g.hide=true;g.msg=1.2;g.ms=s;g.pause=1.3;g.serve=1-s;
-    if(!reduced.matches){const gy=s===0?0:H;for(let i=0;i<26;i++)g.parts.push({x:W/2+(Math.random()-.5)*gw,y:gy,vx:(Math.random()-.5)*U*1.2,vy:(s===0?1:-1)*Math.random()*U*1.3,life:1,col:s===0?C.blue:C.orange});}
-    if(g.score[s]>=5){g.pause=99;finish(s);}
+  function clampM(k){const q=m[k],r=mr[k];q.tx=Math.max(r,Math.min(W-r,q.tx));if(k===0)q.ty=Math.max(H/2,Math.min(H-r,q.ty));else q.ty=Math.max(r,Math.min(H/2,q.ty));}
+  function goal(s,pk){
+    const two=help(s)===2,pt=two?2:1,b0=help(1-s),rest=pks.length>1;
+    g.score[s]=Math.min(5,g.score[s]+pt);sfx.goal();g.msg=1.2;g.ms=s;g.two=two;
+    pks=pks.filter(q=>q!==pk);
+    if(!reduced.matches){const gy=s===0?0:H;for(let i=0;i<26;i++)g.parts.push({x:W/2+(Math.random()-.5)*gw[1-s],y:gy,vx:(Math.random()-.5)*U*1.2,vy:(s===0?1:-1)*Math.random()*U*1.3,life:1,col:two?'#ffd23f':s===0?C.blue:C.orange});}
+    if(g.score[s]>=5){g.hide=true;g.pause=99;finish(s);return;}
+    // まけている ほうに おうえんパワー
+    const h=help(1-s);if(h)eff[1-s].wall=true;
+    if(h>b0)say(1-s,h===2?'ぎゃくてん チャンス！ ゴールで 2てん':'おうえん パワー！ バリアつき','#ffd23f');
+    if(!rest){g.hide=true;g.pause=1.3;g.serve=1-s;}// ほかの パックが あれば そのまま つづく
+  }
+  function use(kind,s){
+    sfx.go();const c=s?C.orange:C.blue;
+    if(kind==='multi'){const a=pks[0];if(a&&pks.length<3){const b=mk();b.x=W/2;b.y=H/2;const t=Math.random()<.5?1:-1;b.vx=t*U*0.7;b.vy=(s===0?-1:1)*U*0.35;b.last=s;pks.push(b);}}
+    else if(kind==='wide')eff[1-s].wide=9;
+    else if(kind==='big')eff[s].big=9;
+    else eff[s].wall=true;
+    say(s,KIND[kind],c);if(kind==='wide')say(1-s,'ゴールが ひろがった！ まもれ！',c);
+  }
+  function spawn(){
+    // まけている ほうの じんちに でやすい
+    const d=g.score[0]-g.score[1],w=d<0?0:d>0&&!cpu?1:-1,K=['big','wall','wide','multi'];
+    item={k:K[Math.floor(Math.random()*4)],x:W*(0.2+Math.random()*0.6),y:H/2+(w===0?1:w===1?-1:0)*H*0.1,t:9,a:0};
+    if(sfx.item)sfx.item();
+  }
+  function startEv(){
+    ev={...EV[evN++%3]};sfx.feint();say(0,ev.n,'#fff');say(1,ev.n,'#fff');
+    if(ev.id==='bump')bumps=[{x:W*0.27,y:H/2,r:U*0.062,h:0},{x:W*0.73,y:H/2,r:U*0.062,h:0}];
+    else if(ev.id==='multi'&&pks.length<3){const b=mk(),t=Math.random()<.5?1:-1;b.vx=t*U*0.8;b.vy=U*0.2*(g.score[0]>g.score[1]?1:g.score[0]<g.score[1]?-1:Math.random()<.5?1:-1);pks.push(b);}
+  }
+  function endEv(){ev=null;bumps=[];evT=11+Math.random()*4;}
+  function gimmick(dt){
+    if(g.cd>0||g.pause>0||g.done)return;
+    for(const e of eff){e.big=Math.max(0,e.big-dt);e.wide=Math.max(0,e.wide-dt);}
+    if(item){item.t-=dt;item.a+=dt;if(item.t<=0){item=null;itT=3;}}
+    else if((itT-=dt)<=0){spawn();itT=Math.max(help(0),help(1))?3:5+Math.random()*2;}
+    if(ev){ev.t-=dt;if(ev.id==='bump'){const o=Math.sin(ev.t*1.3)*W*0.09;bumps[0].x=W*0.27+o;bumps[1].x=W*0.73-o;for(const b of bumps)b.h=Math.max(0,b.h-dt*4);}if(ev.t<=0)endEv();}
+    else if((evT-=dt)<=0)startEv();
   }
   function ai(dt){
     const lv=[0,1.1,1.9,2.9][cpu]||1.9;let tx,ty;
+    const pk=pks.slice().sort((a,b)=>a.y-b.y)[0]||{x:W/2,y:H/2},R=mr[1];// じぶんの ゴールに いちばん ちかい パック
     if(!g.hide&&g.cd<=0&&pk.y<H/2+pr){
-      if(pk.y>m[1].y-mr*0.3){tx=pk.x+(pk.x-W/2)*0.15;ty=pk.y-pr*0.4;}
-      else{tx=pk.x+(pk.x<W/2?1:-1)*mr*2.2;ty=pk.y-mr*1.6;}
+      if(pk.y>m[1].y-R*0.3){tx=pk.x+(pk.x-W/2)*0.15;ty=pk.y-pr*0.4;}
+      else{tx=pk.x+(pk.x<W/2?1:-1)*R*2.2;ty=pk.y-R*1.6;}
     }else{tx=W/2+(pk.x-W/2)*0.45;ty=H*0.13;}
     const q=m[1],dx=tx-q.tx,dy=ty-q.ty,d=Math.hypot(dx,dy),s=U*lv*dt;
     if(d>s){q.tx+=dx/d*s;q.ty+=dy/d*s;}else{q.tx=tx;q.ty=ty;}
@@ -219,28 +271,46 @@ function Hockey(cpu){
   function step(sd){
     for(const q of m){q.x+=q.sx*sd;q.y+=q.sy*sd;q.vx=q.sx;q.vy=q.sy;}
     if(g.hide||g.cd>0)return;
-    pk.x+=pk.vx*sd;pk.y+=pk.vy*sd;const f=Math.pow(FRIC,sd);pk.vx*=f;pk.vy*=f;
+    for(const pk of pks.slice())puck(pk,sd);
+  }
+  function puck(pk,sd){
+    if(g.hide)return;
+    const turbo=ev&&ev.id==='turbo',R0=Math.max(mr[0],mr[1]);
+    pk.x+=pk.vx*sd;pk.y+=pk.vy*sd;const f=Math.pow(turbo?0.9:FRIC,sd);pk.vx*=f;pk.vy*=f;pk.hc-=sd;
     // はしっこで とまりかけた パックは ゆっくり まんなかへ（だれも さわれず とまるのを ふせぐ）
-    if(Math.hypot(pk.vx,pk.vy)<U*0.12){if(pk.y<mr*1.1)pk.vy+=U*0.6*sd;else if(pk.y>H-mr*1.1)pk.vy-=U*0.6*sd;}
+    if(Math.hypot(pk.vx,pk.vy)<U*0.12){if(pk.y<R0*1.1)pk.vy+=U*0.6*sd;else if(pk.y>H-R0*1.1)pk.vy-=U*0.6*sd;}
     let wall=false;
     if(pk.x<pr){pk.x=pr;pk.vx=Math.abs(pk.vx)*BOUNCE;wall=true;}else if(pk.x>W-pr){pk.x=W-pr;pk.vx=-Math.abs(pk.vx)*BOUNCE;wall=true;}
-    const mouth=Math.abs(pk.x-W/2)<gw/2-pr*0.2;
-    if(pk.y<pr){if(mouth){if(pk.y<-pr){goal(0);return;}}else{pk.y=pr;pk.vy=Math.abs(pk.vy)*BOUNCE;wall=true;}}
-    else if(pk.y>H-pr){if(mouth){if(pk.y>H+pr){goal(1);return;}}else{pk.y=H-pr;pk.vy=-Math.abs(pk.vy)*BOUNCE;wall=true;}}
+    const side=pk.y<H/2?1:0,off=Math.abs(pk.x-W/2),mouth=off<gw[side]/2-pr*0.2;
+    if(mouth&&eff[side].wall&&(side?pk.y<pr:pk.y>H-pr)){
+      // バリアは 1かいだけ シュートを はねかえす
+      eff[side].wall=false;pk.y=side?pr:H-pr;pk.vy=(side?1:-1)*Math.max(U*0.5,Math.abs(pk.vy));sfx.bad();say(side,'バリアで まもった！',side?C.orange:C.blue);
+    }
+    if(pk.y<pr){if(mouth){if(pk.y<-pr){goal(0,pk);return;}}else{pk.y=pr;pk.vy=Math.abs(pk.vy)*BOUNCE;wall=true;}}
+    else if(pk.y>H-pr){if(mouth){if(pk.y>H+pr){goal(1,pk);return;}}else{pk.y=H-pr;pk.vy=-Math.abs(pk.vy)*BOUNCE;wall=true;}}
     if(wall&&Math.hypot(pk.vx,pk.vy)>U*0.3&&g.hc<=0){sfx.wall();g.hc=0.05;}
     for(let k=0;k<2;k++){
-      const q=m[k],dx=pk.x-q.x,dy=pk.y-q.y,d=Math.hypot(dx,dy),md=pr+mr;
+      const q=m[k],dx=pk.x-q.x,dy=pk.y-q.y,d=Math.hypot(dx,dy),md=pr+mr[k];
       if(d<md){
         const nx=d>0.001?dx/d:0,ny=d>0.001?dy/d:(k===0?-1:1);
-        pk.x=q.x+nx*md;pk.y=q.y+ny*md;
+        pk.x=q.x+nx*md;pk.y=q.y+ny*md;pk.last=k;
         // マレットに おされて かべの そとへ でないように もどす
         pk.x=Math.max(pr,Math.min(W-pr,pk.x));
-        if(Math.abs(pk.x-W/2)>=gw/2-pr*0.2)pk.y=Math.max(pr,Math.min(H-pr,pk.y));
+        if(Math.abs(pk.x-W/2)>=gw[pk.y<H/2?1:0]/2-pr*0.2)pk.y=Math.max(pr,Math.min(H-pr,pk.y));
         const vn=(pk.vx-q.vx)*nx+(pk.vy-q.vy)*ny;
         if(vn<0){pk.vx-=HITE*vn*nx;pk.vy-=HITE*vn*ny;if(g.hc<=0){sfx.hit();g.hc=0.06;}}
       }
     }
-    const sp=Math.hypot(pk.vx,pk.vy),ms=U*PMAX;if(sp>ms){pk.vx*=ms/sp;pk.vy*=ms/sp;}
+    // バンパー：あたると いきおいよく はねかえる
+    for(const b of bumps){
+      const dx=pk.x-b.x,dy=pk.y-b.y,d=Math.hypot(dx,dy)||0.01,md=pr+b.r;
+      if(d<md){const nx=dx/d,ny=dy/d,vn=pk.vx*nx+pk.vy*ny;pk.x=Math.max(pr,Math.min(W-pr,b.x+nx*md));pk.y=b.y+ny*md;if(vn<0){const v=Math.max(-vn*1.9,-vn+U*0.6);pk.vx+=v*nx;pk.vy+=v*ny;b.h=1;if(g.hc<=0){sfx.hit();g.hc=0.06;}}}
+    }
+    // パックどうし
+    for(const o of pks){if(o===pk)continue;const dx=pk.x-o.x,dy=pk.y-o.y,d=Math.hypot(dx,dy)||0.01;
+      if(d<pr*2){const nx=dx/d,ny=dy/d,vn=(pk.vx-o.vx)*nx+(pk.vy-o.vy)*ny,c=(pr*2-d)/2;pk.x+=nx*c;pk.y+=ny*c;o.x-=nx*c;o.y-=ny*c;if(vn<0){pk.vx-=vn*nx;pk.vy-=vn*ny;o.vx+=vn*nx;o.vy+=vn*ny;}}}
+    if(item&&Math.hypot(pk.x-item.x,pk.y-item.y)<pr+U*0.06){const k=item.k,o=pk.last>=0?pk.last:pk.vy<0?0:1;item=null;use(k,o);}
+    const sp=Math.hypot(pk.vx,pk.vy),ms=U*PMAX*(turbo?1.25:1);if(sp>ms){pk.vx*=ms/sp;pk.vy*=ms/sp;}
   }
   g.down=(side,x,y,main)=>{if(cpu&&side===1)return;if(main===false)return;m[side].tx=x;m[side].ty=y;};
   g.move=g.down;
@@ -249,24 +319,41 @@ function Hockey(cpu){
     const ks=U*1.6*dt;
     if(keys.has('arrowleft'))m[0].tx-=ks;if(keys.has('arrowright'))m[0].tx+=ks;if(keys.has('arrowup'))m[0].ty-=ks;if(keys.has('arrowdown'))m[0].ty+=ks;
     if(cpu)ai(dt);else{if(keys.has('a'))m[1].tx-=ks;if(keys.has('d'))m[1].tx+=ks;if(keys.has('w'))m[1].ty-=ks;if(keys.has('s'))m[1].ty+=ks;}
+    gimmick(dt);dims(Math.min(1,dt*8));
     clampM(0);clampM(1);
+    for(let s=0;s<2;s++)if(notes[s]&&(notes[s].life-=dt)<=0)notes[s]=null;
     if(g.pause>0){g.pause-=dt;if(g.pause<=0&&!g.done)place(g.serve);}
     if(g.msg>0)g.msg-=dt;if(g.hc>0)g.hc-=dt;
     if(dt>0){
       for(const q of m){let dx=q.tx-q.x,dy=q.ty-q.y;const d=Math.hypot(dx,dy),mx=U*MSPD*dt;if(d>mx){dx*=mx/d;dy*=mx/d;}q.sx=dx/dt;q.sy=dy/dt;}
       // 1ステップで うごく きょりが パックの はんけいの はんぶん いかに なるよう ぶんかつ
-      const mv=U*(MSPD+PMAX)*dt,N=Math.min(40,Math.max(4,Math.ceil(mv/(pr*0.5)))),sd=dt/N;
+      const mv=U*(MSPD+PMAX*1.25)*dt,N=Math.min(40,Math.max(4,Math.ceil(mv/(pr*0.5)))),sd=dt/N;
       for(let i=0;i<N;i++)step(sd);
     }
     for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt*0.9;}
     g.parts=g.parts.filter(p=>p.life>0);
   };
-  g.resize=()=>{const sx=W/g.W0,sy=H/g.H0;for(const q of m){q.x*=sx;q.tx*=sx;q.y*=sy;q.ty*=sy;}pk.x*=sx;pk.y*=sy;g.W0=W;g.H0=H;dims();};
-  function mallet(q,col){
-    ctx.fillStyle=col;ctx.beginPath();ctx.arc(q.x,q.y,mr,0,7);ctx.fill();
-    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.arc(q.x,q.y,mr*0.66,0,7);ctx.fill();
-    ctx.fillStyle=col;ctx.beginPath();ctx.arc(q.x,q.y,mr*0.42,0,7);ctx.fill();
+  g.resize=()=>{const sx=W/g.W0,sy=H/g.H0;for(const q of m){q.x*=sx;q.tx*=sx;q.y*=sy;q.ty*=sy;}for(const q of pks.concat(item?[item]:[],bumps)){q.x*=sx;q.y*=sy;}for(const b of bumps)b.r=U*0.062;g.W0=W;g.H0=H;dims();};
+  function mallet(q,col,r,glow){
+    if(glow){ctx.fillStyle='rgba(255,210,63,.3)';ctx.beginPath();ctx.arc(q.x,q.y,r*1.22,0,7);ctx.fill();}
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.arc(q.x,q.y,r*0.66,0,7);ctx.fill();
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(q.x,q.y,r*0.42,0,7);ctx.fill();
     ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.stroke();
+  }
+  // アイテムの え（どちらから みても おなじ かたち）
+  function drawItem(it){
+    const R=U*0.06*(1+(reduced.matches?0:Math.sin(it.a*5)*0.07)),x=it.x,y=it.y;
+    if(it.t<2&&Math.floor(it.t*6)%2)return;
+    ctx.save();ctx.translate(x,y);
+    ctx.fillStyle='rgba(255,210,63,.22)';ctx.beginPath();ctx.arc(0,0,R*1.35,0,7);ctx.fill();
+    ctx.fillStyle={big:'#8f5bff',wall:'#19b98a',wide:'#ff4d7a',multi:'#f0a400'}[it.k];ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();
+    if(it.k==='big'){ctx.arc(0,0,R*0.55,0,7);ctx.stroke();ctx.beginPath();ctx.arc(0,0,R*0.24,0,7);ctx.fill();}
+    else if(it.k==='wall'){ctx.fillRect(-R*0.6,-R*0.34,R*1.2,R*0.24);ctx.fillRect(-R*0.6,R*0.1,R*1.2,R*0.24);}
+    else if(it.k==='wide'){for(const d of[-1,1]){ctx.moveTo(d*R*0.75,0);ctx.lineTo(d*R*0.32,-R*0.36);ctx.lineTo(d*R*0.32,R*0.36);}ctx.fill();ctx.fillRect(-R*0.35,-R*0.09,R*0.7,R*0.18);}
+    else{ctx.arc(-R*0.33,0,R*0.27,0,7);ctx.arc(R*0.33,0,R*0.27,0,7);ctx.fill();}
+    ctx.restore();
   }
   g.draw=()=>{
     ctx.fillStyle='#0c1620';ctx.fillRect(0,0,W,H);
@@ -275,23 +362,31 @@ function Hockey(cpu){
     ctx.strokeStyle='#24394c';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
     ctx.beginPath();ctx.arc(W/2,H/2,U*0.15,0,7);ctx.stroke();
-    ctx.beginPath();ctx.arc(W/2,0,gw*0.6,0,Math.PI);ctx.stroke();
-    ctx.beginPath();ctx.arc(W/2,H,gw*0.6,Math.PI,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(W/2,0,gw[1]*0.6,0,Math.PI);ctx.stroke();
+    ctx.beginPath();ctx.arc(W/2,H,gw[0]*0.6,Math.PI,Math.PI*2);ctx.stroke();
     ctx.strokeStyle='#3a5368';ctx.lineWidth=4;ctx.strokeRect(2,2,W-4,H-4);
-    ctx.fillStyle='#05090d';ctx.fillRect(W/2-gw/2,0,gw,6);ctx.fillRect(W/2-gw/2,H-6,gw,6);
-    ctx.fillStyle=C.orange;ctx.fillRect(W/2-gw/2,0,gw,3);ctx.fillStyle=C.blue;ctx.fillRect(W/2-gw/2,H-3,gw,3);
+    for(let k=0;k<2;k++){
+      const w=gw[k],x=W/2-w/2,y=k?0:H,d=k?1:-1,col=k?C.orange:C.blue;
+      ctx.fillStyle='#05090d';ctx.fillRect(x,k?0:H-6,w,6);ctx.fillStyle=col;ctx.fillRect(x,k?0:H-3,w,3);
+      if(eff[k].wall){ctx.fillStyle='rgba(93,255,190,.25)';ctx.fillRect(x-4,k?0:H-16,w+8,16);ctx.fillStyle='#5dffbe';ctx.fillRect(x-4,k?9:H-14,w+8,5);}
+    }
+    if(ev&&ev.id==='turbo'){ctx.strokeStyle='#ffd23f';ctx.lineWidth=5;ctx.globalAlpha=.55+.35*Math.sin(ev.t*9);ctx.strokeRect(4,4,W-8,H-8);ctx.globalAlpha=1;}
+    for(const b of bumps){ctx.fillStyle='#ff5d8f';ctx.beginPath();ctx.arc(b.x,b.y,b.r*(1+b.h*.18),0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x,b.y,b.r*.62,0,7);ctx.fill();ctx.fillStyle=b.h>0?'#ffd23f':'#ff5d8f';ctx.beginPath();ctx.arc(b.x,b.y,b.r*.36,0,7);ctx.fill();}
+    if(item)drawItem(item);
     half(0,g.score[0]+' - '+g.score[1],U*0.2,U*0.075,C.blue,W*0.16);
     half(1,g.score[1]+' - '+g.score[0],U*0.2,U*0.075,C.orange,W*0.16);
     if(cpu)half(1,'CPU：'+LV[cpu],H*0.42,U*0.045,C.sub);
     for(const p of g.parts){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.col;ctx.fillRect(p.x-3,p.y-3,6,6);}
     ctx.globalAlpha=1;
-    mallet(m[1],C.orange);mallet(m[0],C.blue);
-    if(!g.hide){
+    for(let k=0;k<2;k++)if(help(k)===2&&!g.done)half(k,'ゴールで 2てん！',U*0.29,U*0.045,'#ffd23f',W*0.22);
+    mallet(m[1],C.orange,mr[1],help(1)>0);mallet(m[0],C.blue,mr[0],help(0)>0);
+    if(!g.hide)for(const pk of pks){
       ctx.fillStyle='#f3f6fa';ctx.beginPath();ctx.arc(pk.x,pk.y,pr,0,7);ctx.fill();
       ctx.strokeStyle='#9fb0c2';ctx.lineWidth=2;ctx.beginPath();ctx.arc(pk.x,pk.y,pr*0.55,0,7);ctx.stroke();
     }
     drawCd(g.cd,'さきに 5てん とったら かち');
-    if(g.msg>0)both('ゴール！',H*0.2,U*0.12,g.ms===0?C.blue:C.orange);
+    if(g.msg>0)both(g.two?'2てん ゴール！':'ゴール！',H*0.2,U*0.12,g.two?'#ffd23f':g.ms===0?C.blue:C.orange);
+    for(let k=0;k<2;k++){const n=notes[k];if(n){ctx.globalAlpha=Math.min(1,n.life*3);half(k,n.t,H*0.3,U*Math.min(0.07,0.95/n.t.length),n.col);ctx.globalAlpha=1;}}
   };
   g.detail=s=>g.score[s]+' - '+g.score[1-s];
   return g;
@@ -353,16 +448,27 @@ function Quick(){
 }
 
 // ---- れんだ つなひき ----
-function Tug(){
-  const g={p:0,cd:3.2,taps:[0,0],pull:[0,0]};
-  const STEP=0.045;
+function Tug(sec){
+  const g={p:0,cd:3.2,taps:[0,0],pull:[0,0],t:sec,max:sec,sd:false};
+  const STEP=0.055;// 18かい さが つくと とちゅうでも かち
   function tap(s){
     if(g.cd>0||g.done)return;
     g.taps[s]++;g.pull[s]=1;g.p+=s===0?STEP:-STEP;sfx.tap();
     if(Math.abs(g.p)>=1){g.p=Math.sign(g.p);finish(g.p>0?0:1);}
+    else if(g.sd)finish(s);// えんちょう：さきに おした ほうが かち
   }
   g.down=s=>tap(s);g.key=s=>tap(s);
-  g.update=dt=>{tickCd(g,dt);g.pull[0]=Math.max(0,g.pull[0]-dt*6);g.pull[1]=Math.max(0,g.pull[1]-dt*6);};
+  g.update=dt=>{
+    if(g.cd>0)tickCd(g,dt);
+    else if(!g.done&&!g.sd){
+      const a=Math.ceil(g.t);g.t=Math.max(0,g.t-dt);
+      if(g.t<=0){
+        if(g.taps[0]!==g.taps[1]){sfx.go();finish(g.taps[0]>g.taps[1]?0:1);}
+        else{g.sd=true;sfx.feint();}
+      }else if(Math.ceil(g.t)<a&&g.t<=3)sfx.tick();
+    }
+    g.pull[0]=Math.max(0,g.pull[0]-dt*6);g.pull[1]=Math.max(0,g.pull[1]-dt*6);
+  };
   function blocky(x,y,s,col,flip,pull){
     ctx.save();ctx.translate(x,y);if(flip)ctx.rotate(Math.PI);ctx.translate(0,pull*s*0.12);
     ctx.fillStyle=col;ctx.fillRect(-s*0.18,-s*0.78,s*0.14,s*0.4);ctx.fillRect(s*0.04,-s*0.78,s*0.14,s*0.4);
@@ -393,7 +499,18 @@ function Tug(){
       half(s,'れんだ '+g.taps[s],H*0.22,U*0.055,s?C.orange:C.blue,W*0.22);
       if(g.cd<=0&&!g.done&&g.taps[s]<4)half(s,'タップ！',H*0.13,U*0.06,'#fff',W*0.22);
     }
-    drawCd(g.cd,'じぶんの がめんを れんだ！');
+    if(g.cd<=0){
+      // のこり じかん：まんなかの りょうわきに バーと すうじ
+      const k=g.t/g.max,hot=g.t<=3,col=g.sd?'#ffd23f':hot?'#ff5a6a':'#5dff9a',bw=W*0.3;
+      if(g.sd&&!g.done){both('えんちょう！ さきに おせ！',H*0.29,U*0.062,'#ffd23f');}
+      else if(g.done&&g.t<=0)both('そこまで！',H*0.29,U*0.09,'#fff');
+      else if(!g.done){
+        both(String(Math.ceil(g.t)),H*0.12,U*0.17,col,W*0.8);
+        ctx.fillStyle='rgba(255,255,255,.14)';ctx.fillRect(W*0.03,H/2-5,bw,10);ctx.fillRect(W*0.97-bw,H/2-5,bw,10);
+        ctx.fillStyle=col;ctx.fillRect(W*0.03+bw*(1-k),H/2-5,bw*k,10);ctx.fillRect(W*0.97-bw,H/2-5,bw*k,10);
+      }
+    }
+    drawCd(g.cd,'じぶんの がめんを れんだ！ '+g.max+'びょう しょうぶ');
   };
   g.detail=s=>'れんだ '+g.taps[s]+' かい';
   return g;
@@ -418,7 +535,7 @@ function showResult(w){
     el.querySelector('.rdet').textContent=game?game.detail(s):'';
     el.querySelector('.rtot').textContent=tot;
   });
-  $('#result').hidden=false;
+  $('#result').hidden=false;resT=performance.now();
   const a=$('.rhalf[data-side="0"] .again');if(a)a.focus();
 }
 function show(id){$('#menu').hidden=id!=='menu';$('#game').hidden=id!=='game';}
@@ -429,10 +546,10 @@ function loop(t){
   if(!paused)game.update(dt);
   game.draw();
 }
-function enter(id,cpu){
-  mode={id,cpu:cpu|0};show('game');$('#result').hidden=true;
+function enter(id,cpu,sec){
+  mode={id,cpu:cpu|0,sec:sec||5};show('game');$('#result').hidden=true;
   ptrs.clear();keys.clear();game=null;resize();
-  game=id==='hockey'?Hockey(mode.cpu):id==='quick'?Quick():Tug();
+  game=id==='hockey'?Hockey(mode.cpu):id==='quick'?Quick():Tug(mode.sec);
   paused=false;lastT=0;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 function toMenu(){game=null;mode=null;paused=false;cancelAnimationFrame(raf);ptrs.clear();keys.clear();$('#result').hidden=true;$('#qhint').hidden=true;show('menu');updateStats();}
@@ -490,8 +607,8 @@ quitB.addEventListener('lostpointercapture',()=>holdStop(false));
 quitB.addEventListener('contextmenu',e=>e.preventDefault());
 quitB.addEventListener('click',e=>{if(e.detail===0)askQuit();});// キーボード（Enter）は そのまま
 
-$('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)enter(b.dataset.go,+(b.dataset.cpu||0));});
-$('#result').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!mode)return;if(b.classList.contains('again'))enter(mode.id,mode.cpu);else toMenu();});
+$('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)enter(b.dataset.go,+(b.dataset.cpu||0),+(b.dataset.sec||0));});
+$('#result').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!mode||performance.now()-resT<900)return;if(b.classList.contains('again'))enter(mode.id,mode.cpu,mode.sec);else toMenu();});
 $('#cyes').addEventListener('click',()=>closeConfirm(true));
 $('#cno').addEventListener('click',()=>closeConfirm(false));
 $('#reset').addEventListener('click',()=>ask('きろくを ぜんぶ けす？','けす','やめる',()=>{stats={b:0,o:0,you:0,cpu:0};save();updateStats();}));
